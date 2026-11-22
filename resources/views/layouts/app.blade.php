@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="{{ asset('theme/dist/css/adminlte.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/fontawesome-free/css/all.min.css') }}">
     <link href="{{ asset('css/style.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/admin-global-search.css') }}" rel="stylesheet">
 
     <!-- Ionicons -->
     <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
@@ -147,6 +148,7 @@
     <script src="{{ asset('theme/plugins/toastr/toastr.min.js') }}"></script>
 
     <script src="{{ asset('js/functions.js') }}"></script>
+    <script src="{{ asset('js/admin-global-search.js') }}"></script>
 
     <script type="text/javascript">
         $(function() {

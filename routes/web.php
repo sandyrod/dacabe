@@ -393,6 +393,9 @@ Route::get('consulta-cliente/{rif?}', ['as' => 'consulta-cliente', 'uses' => 'Pe
 Route::post('consulta-cliente-seniat', ['as' => 'consulta-cliente-seniat', 'uses' => 'PedidosController@verifyClientSeniatNew']);
 
 Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'role:admin|admin_pedidos|gerente|vendedor|facturacion_dacabe']], function () {
+    Route::get('busqueda-global', 'Admin\GlobalSearchController')
+        ->middleware('throttle:30,1')
+        ->name('admin.global-search');
     Route::get('logistica/dashboard', 'Admin\LogisticaController@dashboard')->name('admin.logistica.dashboard');
     Route::get('logistica/clientes/{rif}/pedidos', 'Admin\LogisticaController@getPedidosCliente')->name('admin.logistica.pedidos_cliente');
     Route::post('logistica/auto-bultos-sugeridos', 'Admin\LogisticaController@autoCrearBultosSugeridos')->name('admin.logistica.auto_bultos_sugeridos');

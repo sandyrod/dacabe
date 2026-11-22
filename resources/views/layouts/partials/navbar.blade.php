@@ -51,6 +51,36 @@
 
     <!-- Right navbar links -->
     <ul class="navbar-nav ml-auto">
+    @auth
+        @if (auth()->user()->hasRole(['admin', 'admin_pedidos', 'gerente']))
+            <li class="nav-item global-search-item">
+                <div class="global-search">
+                    <span class="global-search-new-badge" aria-hidden="true">Nuevo</span>
+                    <label class="sr-only" for="admin-global-search-input">Buscar en el sistema</label>
+                    <div class="input-group input-group-sm">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text"><i class="fas fa-search" aria-hidden="true"></i></span>
+                        </div>
+                        <input
+                            id="admin-global-search-input"
+                            class="form-control"
+                            type="search"
+                            placeholder="Buscar vendedores, clientes, pedidos..."
+                            autocomplete="off"
+                            role="combobox"
+                            aria-autocomplete="list"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            aria-controls="admin-global-search-results"
+                            data-search-url="{{ route('admin.global-search') }}"
+                        >
+                        <div id="admin-global-search-results" class="global-search-results" role="listbox" aria-live="polite" hidden></div>
+                    </div>
+                </div>
+            </li>
+        @endif
+    @endauth
+
         <!--
         <li class="nav-item dropdown">
             <a class="nav-link" data-toggle="dropdown" href="#">

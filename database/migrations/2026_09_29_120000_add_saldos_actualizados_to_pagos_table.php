@@ -8,15 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::connection('company')->table('pagos', function (Blueprint $table) {
-            $table->boolean('saldos_actualizados')->default(false);
-        });
+        if (!Schema::connection('company')->hasColumn('pagos', 'saldos_actualizados')) {
+            Schema::connection('company')->table('pagos', function (Blueprint $table) {
+                $table->boolean('saldos_actualizados')->default(false);
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::connection('company')->table('pagos', function (Blueprint $table) {
-            $table->dropColumn('saldos_actualizados');
-        });
+        if (Schema::connection('company')->hasColumn('pagos', 'saldos_actualizados')) {
+            Schema::connection('company')->table('pagos', function (Blueprint $table) {
+                $table->dropColumn('saldos_actualizados');
+            });
+        }
     }
 };

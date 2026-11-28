@@ -169,6 +169,13 @@ class User extends Authenticatable
             || ($this->email === 'dacabe@gmail.com' && $this->realHasRole('admin_pedidos'));
     }
 
+    public function canGeneratePriceLists()
+    {
+        return $this->isAdministrator()
+            || $this->isAdministrativerUser()
+            || $this->canImpersonateSellers();
+    }
+
     public function isAdministrativerUser()
     {
        return $this->hasRole('admin_user');

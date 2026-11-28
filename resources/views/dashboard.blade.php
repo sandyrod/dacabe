@@ -10,7 +10,15 @@
  
     <!-- Main content -->
     <section class="content">
-    
+      @if (Auth::user()->canGeneratePriceLists())
+        <div class="row mb-3">
+          <div class="col-12">
+            <a href="{{ route('admin.lista-precios.index') }}" class="btn btn-success btn-lg">
+              <i class="fas fa-file-pdf mr-2" aria-hidden="true"></i>Generar Lista de Precios
+            </a>
+          </div>
+        </div>
+      @endif
 
         <!-- Small boxes (Stat box) -->        
       @if (Auth::user()->dashboard)

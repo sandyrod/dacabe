@@ -30,6 +30,8 @@ Route::group(['middleware' => ['auth', 'role:vendedor']], function () {
 });
 Route::get('vendedor/lista-precios', [App\Http\Controllers\Vendedor\ListaPreciosController::class, 'index'])->name('vendedor.lista-precios.index');
     Route::get('vendedor/lista-precios/pdf', [App\Http\Controllers\Vendedor\ListaPreciosController::class, 'pdf'])->name('vendedor.lista-precios.pdf');
+Route::get('admin/lista-precios', 'Admin\ListaPreciosController@index')->name('admin.lista-precios.index');
+Route::get('admin/lista-precios/pdf', 'Admin\ListaPreciosController@pdf')->name('admin.lista-precios.pdf');
 Route::get('vendedor/{codigo_vendedor?}', 'LandingController@vendedor');
 Route::get('catalogo', 'LandingController@catalogoFull');
 Route::get('lista-productos', 'LandingController@catalogoFullRecargo');

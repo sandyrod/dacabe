@@ -844,24 +844,58 @@
 
 @section('content')
 
-    @if (Auth::user()->canImpersonateSellers())
-        <section class="card border-0 shadow-sm mb-4" role="note"
-            style="border-radius: 14px; background: linear-gradient(110deg, #eef5ff 0%, #fff 75%); border-left: 5px solid #2a5298 !important;">
-            <div class="card-body d-flex align-items-center">
-                <div class="mr-3 d-flex align-items-center justify-content-center"
-                    style="width: 48px; height: 48px; flex: 0 0 48px; border-radius: 12px; background: #dce9fb; color: #1e3c72;">
-                    <i class="fas fa-user-secret fa-lg" aria-hidden="true"></i>
+    @php
+        $canGeneratePriceLists = Auth::user()->canGeneratePriceLists();
+        $canImpersonateSellers = Auth::user()->canImpersonateSellers();
+        $dashboardActionColumnClass = $canGeneratePriceLists && $canImpersonateSellers
+            ? 'col-12 col-md-6'
+            : 'col-12';
+    @endphp
+    @if ($canGeneratePriceLists || $canImpersonateSellers)
+        <div class="row mb-3">
+            @if ($canGeneratePriceLists)
+                <div class="{{ $dashboardActionColumnClass }} mb-3 mb-md-0">
+                    <section class="card border-0 shadow-sm h-100"
+                        style="border-radius:14px;background:linear-gradient(110deg,#eef8f8 0%,#fff 75%);border-left:5px solid #087e8b !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="mr-3 d-flex align-items-center justify-content-center"
+                                style="width:48px;height:48px;flex:0 0 48px;border-radius:12px;background:#d8eeee;color:#087e8b;">
+                                <i class="fas fa-tags fa-lg" aria-hidden="true"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h2 class="h5 mb-1" style="color:#17324d;">Lista de precios para clientes</h2>
+                                <p class="text-muted mb-2">Filtra productos y genera el catálogo en PDF.</p>
+                                <a href="{{ route('admin.lista-precios.index') }}" class="btn btn-sm btn-success">
+                                    <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Generar Lista de Precios
+                                </a>
+                            </div>
+                        </div>
+                    </section>
                 </div>
-                <div>
-                    <h2 class="h5 mb-1" style="color: #1e3c72;">Impersonar vendedores</h2>
-                    <p class="mb-0 text-muted">
-                        ¿Necesitas revisar la experiencia de un vendedor? Abre el menú de tu usuario, arriba a la derecha,
-                        selecciona <strong>Impersonar vendedor</strong> e ingresa su correo. Podrás volver a tu cuenta
-                        desde ese mismo menú.
-                    </p>
+            @endif
+
+            @if ($canImpersonateSellers)
+                <div class="{{ $dashboardActionColumnClass }} mb-3 mb-md-0">
+                    <section class="card border-0 shadow-sm h-100" role="note"
+                        style="border-radius:14px;background:linear-gradient(110deg,#eef5ff 0%,#fff 75%);border-left:5px solid #2a5298 !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="mr-3 d-flex align-items-center justify-content-center"
+                                style="width:48px;height:48px;flex:0 0 48px;border-radius:12px;background:#dce9fb;color:#1e3c72;">
+                                <i class="fas fa-user-secret fa-lg" aria-hidden="true"></i>
+                            </div>
+                            <div>
+                                <h2 class="h5 mb-1" style="color:#1e3c72;">Impersonar vendedores</h2>
+                                <p class="mb-0 text-muted">
+                                    Abre el menú de usuario, arriba a la derecha, selecciona
+                                    <strong>Impersonar vendedor</strong> e ingresa su correo. Podrás volver a tu cuenta
+                                    desde ese mismo menú.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
                 </div>
-            </div>
-        </section>
+            @endif
+        </div>
     @endif
 
     <section class="manager-alerts mb-4" id="manager-alerts" aria-labelledby="manager-alerts-heading">

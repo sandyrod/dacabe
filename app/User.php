@@ -181,6 +181,13 @@ class User extends Authenticatable
        return $this->hasRole('admin_user');
     }
 
+    public function canManagePurchases()
+    {
+        return $this->isAdministrator()
+            || $this->isAdministrativerUser()
+            || ($this->email === 'dacabe@gmail.com' && $this->realHasRole('admin_pedidos'));
+    }
+
     public function getActiveRole()
     {
         if (session()->has('active_role_id')) {

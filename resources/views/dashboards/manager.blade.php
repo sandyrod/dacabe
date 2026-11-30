@@ -240,6 +240,12 @@
         /* Primary color */
     }
 
+    .manager-accordion .list-group-item .label-report-new i {
+        color: #b45309;
+        margin: 0;
+        width: auto;
+    }
+
     .manager-accordion .label-report-new {
         display: inline-flex;
         align-items: center;
@@ -1559,7 +1565,7 @@
                                     aria-controls="collapseInventario">
                                     <span>
                                         <i class="fas fa-boxes icon-main"></i> Inventario
-                                        <span class="label-report-new d-none"><i class="fas fa-bell"></i></span>
+                                        <span class="label-report-new"><i class="fas fa-bell"></i> Nuevo</span>
                                     </span>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
@@ -1600,6 +1606,13 @@
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-warehouse"></i> Inventario Inicial
                                         </a>
+                                        @if (Auth::user()->canManagePurchases())
+                                            <a href="{{ route('admin.compras.index') }}"
+                                                class="list-group-item list-group-item-action">
+                                                <i class="fas fa-file-invoice-dollar"></i> Gestión de Compras
+                                                <span class="label-report-new"><i class="fas fa-bell"></i> Nuevo</span>
+                                            </a>
+                                        @endif
                                         <a href="{{ url('/admin/productos/auditoria') }}"
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-clipboard-check"></i> Auditoria de productos

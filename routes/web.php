@@ -203,6 +203,22 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('pedidos/{id}/ver-factura', 'PagosController@verFacturaPedido')->name('pedidos.ver.factura');
 });
 
+Route::group(['prefix' => 'admin/compras', 'middleware' => ['auth']], function () {
+    Route::get('/', 'Admin\CompraController@index')->name('admin.compras.index');
+    Route::get('/crear', 'Admin\CompraController@create')->name('admin.compras.create');
+    Route::get('/productos/buscar', 'Admin\CompraController@searchProducts')
+        ->middleware('throttle:30,1')
+        ->name('admin.compras.productos.buscar');
+    Route::get('/{id}/imprimir', 'Admin\CompraController@print')->whereNumber('id')->name('admin.compras.print');
+    Route::get('/{id}/editar', 'Admin\CompraController@edit')->whereNumber('id')->name('admin.compras.edit');
+    Route::post('/proveedores', 'Admin\CompraController@storeSupplier')->name('admin.compras.proveedores.store');
+    Route::put('/proveedores/{id}', 'Admin\CompraController@updateSupplier')->name('admin.compras.proveedores.update');
+    Route::post('/', 'Admin\CompraController@store')->name('admin.compras.store');
+    Route::put('/{id}', 'Admin\CompraController@update')->whereNumber('id')->name('admin.compras.update');
+    Route::delete('/{id}', 'Admin\CompraController@destroy')->whereNumber('id')->name('admin.compras.destroy');
+    Route::post('/{id}/recibir', 'Admin\CompraController@receive')->whereNumber('id')->name('admin.compras.recibir');
+});
+
 Route::get('users/card', ['as' => 'users.card', 'uses' => 'UsersController@showCardList']);
 Route::get('users/print', ['as' => 'users.print', 'uses' => 'UsersController@showPrintList']);
 Route::get('users/{user_id}/permissions', ['as' => 'users.permissions', 'uses' => 'UsersController@editPermissions']);

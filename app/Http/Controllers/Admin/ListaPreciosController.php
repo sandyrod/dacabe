@@ -79,7 +79,7 @@ class ListaPreciosController extends Controller
 
         $recargo = (float) ($vendedor->recargo ?? 0);
         $pricing = app(ListaPreciosPricing::class)->getPricingContext($recargo);
-        $priceExpressions = app(ListaPreciosPricing::class)->getPriceExpressions($pricing);
+        $priceExpressions = app(ListaPreciosPricing::class)->getPriceExpressions($pricing, false);
         $stockExpression = 'COALESCE(SUM(ad.EUNIDAD - COALESCE(ad.RESERVA, 0)), 0)';
         $filtroExistencia = $validated['existencia'] ?? 'todos';
 

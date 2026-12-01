@@ -197,23 +197,14 @@ class HomeController extends Controller
 
     public function storeRate(Request $request)
     {
-        \Illuminate\Support\Facades\Log::info('storeRate called with data: ', $request->all());
-
         try {
-            $request->validate([
-                'rate' => 'required|numeric'
+            $request->merge([
+                'rate' => str_replace(',', '.', (string) $request->input('rate')),
             ]);
-
-            $valor = str_replace(',', '.', $request->rate);
-
-            if ($valor < 50 || $valor > 5000) {
-                return Response::json([
-                    'type' => 'error',
-                    'message' => 'El valor de la tasa debe estar entre 50 y 5000.'
-                ], 422);
-            }
-
-            \Illuminate\Support\Facades\Log::info('Saving tasa: ' . $valor . ' for date: ' . now()->format('Y-m-d'));
+            $validated = $request->validate([
+                'rate' => 'required|numeric|between:50,5000',
+            ]);
+            $valor = $validated['rate'];
 
             $tasa = Tasa::updateOrCreate(
                 ['fecha' => now()->format('Y-m-d')],
@@ -246,7 +237,7 @@ class HomeController extends Controller
 
             return Response::json([
                 'type' => 'success',
-                'message' => 'Tasa guardada correctamente y notificación enviada.'
+                'message' => 'Tasa guardada correctamente.'
             ], 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Illuminate\Support\Facades\Log::warning('Validation error: ', $e->errors());

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <title>Lista de Precios</title>
     <style>
-        @page { margin:22px 24px 28px; }
+        @page { margin:22px 24px 42px; }
         body { color:#17324d; font-family:DejaVu Sans,sans-serif; font-size:9px; }
         .header { border-bottom:3px solid #087e8b; padding-bottom:10px; margin-bottom:12px; }
         .header-table, .product-card-table { width:100%; border-collapse:collapse; }
@@ -29,7 +29,8 @@
         .price-label { color:#536878; font-size:6px; }
         .price-value { color:#17324d; font-size:8px; font-weight:bold; white-space:nowrap; }
         .stock { border-top:1px solid #e3eaed; color:#536878; font-size:7px; margin-top:4px; padding-top:4px; }
-        .footer { color:#71818c; font-size:7px; margin-top:8px; text-align:center; }
+        .footer { border-top:1px solid #d6e5e5; color:#71818c; font-size:7px; margin-top:10px; padding-top:7px; text-align:center; }
+        .tax-notice { position:fixed; bottom:-30px; left:0; right:0; border-top:1px solid #d6e5e5; color:#087e8b; font-size:9px; font-weight:bold; padding-top:6px; text-align:center; }
         .empty { color:#71818c; padding:30px; text-align:center; }
     </style>
 </head>
@@ -38,6 +39,7 @@
         $logoPath = $company && $company->logo ? storage_path('app/public/logos/' . $company->logo) : null;
         $logoPath = $logoPath && is_file($logoPath) ? $logoPath : null;
     @endphp
+    <div class="tax-notice">Estos precios No incluyen IVA</div>
     <div class="header">
         <table class="header-table">
             <tr>
@@ -137,6 +139,8 @@
         <div class="empty">No hay productos para los filtros seleccionados.</div>
     @endif
 
-    <div class="footer">Lista de precios generada por {{ optional($company)->name ?: 'Dacabe' }} · {{ $productos->count() }} productos</div>
+    <div class="footer">
+        Lista de precios generada por {{ optional($company)->name ?: 'Dacabe' }} · {{ $productos->count() }} productos
+    </div>
 </body>
 </html>

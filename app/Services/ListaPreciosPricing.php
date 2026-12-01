@@ -18,7 +18,7 @@ class ListaPreciosPricing
         ];
     }
 
-    public function getPriceExpressions(array $pricing): array
+    public function getPriceExpressions(array $pricing, bool $includeTax = true): array
     {
         $recargo = (float) $pricing['recargo'];
         $grupoNacional = $pricing['grupo_nacional'];
@@ -34,7 +34,9 @@ class ListaPreciosPricing
             $precioBsBase = "(CASE WHEN i.CGRUPO = '" . $grupoNacionalSql . "' THEN i.BASE2 ELSE " . $precioBsBase . ' END)';
         }
 
-        $factorIva = '(1 + (CASE WHEN COALESCE(i.IMPUEST, 0) > 0 THEN i.IMPUEST ELSE 0 END / 100))';
+        $factorIva = $includeTax
+            ? '(1 + (CASE WHEN COALESCE(i.IMPUEST, 0) > 0 THEN i.IMPUEST ELSE 0 END / 100))'
+            : '1';
 
         return [
             'precio_ref1' => '(' . $precioDivisaBase . ' * ' . $factorIva . ')',

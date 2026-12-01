@@ -70,6 +70,14 @@
                             <option value="ambos" {{ request('precios', 'ambos') === 'ambos' ? 'selected' : '' }}>Ambos precios</option>
                         </select>
                     </div>
+                    <div class="form-group col-12">
+                        <label for="existencia">Existencia de productos</label>
+                        <select class="form-control" id="existencia" name="existencia">
+                            <option value="todos" {{ request('existencia', 'todos') === 'todos' ? 'selected' : '' }}>Todos los productos</option>
+                            <option value="con_existencia" {{ request('existencia', 'todos') === 'con_existencia' ? 'selected' : '' }}>Solo con existencia</option>
+                            <option value="sin_existencia" {{ request('existencia', 'todos') === 'sin_existencia' ? 'selected' : '' }}>Solo sin existencia</option>
+                        </select>
+                    </div>
                 </div>
                 <div class="d-flex justify-content-end">
                     <button class="btn btn-danger btn-lg" type="submit" id="generatePdfButton">

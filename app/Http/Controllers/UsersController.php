@@ -65,7 +65,7 @@ class UsersController extends Controller
             ->exists();
         $sellerRole = Role::where('name', 'vendedor')->first();
 
-        if (!$seller || $seller->id === $admin->id || !$sellerExists || !$sellerRole) {
+        if (!$seller || !$sellerExists || !$sellerRole) {
             throw ValidationException::withMessages([
                 'impersonation' => 'No se encontró un usuario vendedor con ese correo. Verifica la dirección e inténtalo nuevamente.',
             ]);

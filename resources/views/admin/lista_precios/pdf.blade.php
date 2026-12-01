@@ -29,7 +29,8 @@
         .price-label { color:#536878; font-size:6px; }
         .price-value { color:#17324d; font-size:8px; font-weight:bold; white-space:nowrap; }
         .stock { border-top:1px solid #e3eaed; color:#536878; font-size:7px; margin-top:4px; padding-top:4px; }
-        .footer { color:#71818c; font-size:7px; margin-top:8px; text-align:center; }
+        .footer { border-top:1px solid #d6e5e5; color:#71818c; font-size:7px; margin-top:10px; padding-top:7px; text-align:center; }
+        .tax-notice { color:#087e8b; font-size:9px; font-weight:bold; margin-bottom:3px; }
         .empty { color:#71818c; padding:30px; text-align:center; }
     </style>
 </head>
@@ -137,6 +138,9 @@
         <div class="empty">No hay productos para los filtros seleccionados.</div>
     @endif
 
-    <div class="footer">Lista de precios generada por {{ optional($company)->name ?: 'Dacabe' }} · {{ $productos->count() }} productos</div>
+    <div class="footer">
+        <div class="tax-notice">Estos precios No incluyen IVA</div>
+        Lista de precios generada por {{ optional($company)->name ?: 'Dacabe' }} · {{ $productos->count() }} productos
+    </div>
 </body>
 </html>

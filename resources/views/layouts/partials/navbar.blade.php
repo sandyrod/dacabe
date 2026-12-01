@@ -36,11 +36,9 @@
                 @endif
             </span>
             @auth
-                @if(Auth::user()->hasRole('admin') || Auth::user()->hasRole('manager') || Auth::user()->hasRole('admin_pedidos') || Auth::user()->hasRole('admin_gastos'))
-                    <button onclick="promptUpdateTasa()" class="btn btn-xs btn-outline-light" title="Actualizar Tasa">
-                        <i class="fas fa-edit"></i>
-                    </button>
-                @endif
+                <button onclick="promptUpdateTasa()" class="btn btn-xs btn-outline-light" title="Actualizar Tasa">
+                    <i class="fas fa-edit"></i>
+                </button>
             @endauth
         </div>
     </span>

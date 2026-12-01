@@ -8,7 +8,7 @@
         body { color:#17324d; font-family:DejaVu Sans,sans-serif; font-size:9px; }
         .header { border-bottom:3px solid #087e8b; padding-bottom:10px; margin-bottom:12px; }
         .header-table, .product-card-table { width:100%; border-collapse:collapse; }
-        .logo { max-width:125px; max-height:58px; }
+        .logo { max-width:180px; max-height:84px; }
         h1 { font-size:19px; margin:0 0 5px; }
         .company { color:#536878; font-size:9px; }
         .details { color:#536878; font-size:8px; line-height:1.55; }
@@ -51,7 +51,7 @@
                 <td style="width:44%;text-align:center">
                     <h1>LISTA DE PRECIOS</h1>
                     <div class="company"><strong>{{ optional($company)->name ?: 'Dacabe' }}</strong></div>
-                    <div class="company">{{ optional($company)->phone }}</div>
+                    <div class="company">0412 6202945</div>
                 </td>
                 <td style="width:28%;text-align:right">
                     <strong>{{ now()->format('d/m/Y') }}</strong><br>

@@ -30,6 +30,8 @@ Route::group(['middleware' => ['auth', 'role:vendedor']], function () {
 });
 Route::get('vendedor/lista-precios', [App\Http\Controllers\Vendedor\ListaPreciosController::class, 'index'])->name('vendedor.lista-precios.index');
     Route::get('vendedor/lista-precios/pdf', [App\Http\Controllers\Vendedor\ListaPreciosController::class, 'pdf'])->name('vendedor.lista-precios.pdf');
+Route::get('admin/lista-precios', 'Admin\ListaPreciosController@index')->name('admin.lista-precios.index');
+Route::get('admin/lista-precios/pdf', 'Admin\ListaPreciosController@pdf')->name('admin.lista-precios.pdf');
 Route::get('vendedor/{codigo_vendedor?}', 'LandingController@vendedor');
 Route::get('catalogo', 'LandingController@catalogoFull');
 Route::get('lista-productos', 'LandingController@catalogoFullRecargo');
@@ -56,6 +58,7 @@ Auth::routes(['register' => false]);
 Route::group(['middleware' => 'auth'], function () {
     Route::get('/inicio', 'HomeController@index')->name('inicio');
     Route::get('/manager-dashboard', 'ManagerDashboardController@index')->name('manager.dashboard');
+    Route::get('/manager-dashboard/signals', 'ManagerDashboardController@refreshSignals')->name('manager.dashboard.signals');
     Route::get('/facturacion-dashboard', 'FacturacionDashboardController@index')->name('facturacion.dashboard');
 
 
@@ -200,10 +203,28 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('pedidos/{id}/ver-factura', 'PagosController@verFacturaPedido')->name('pedidos.ver.factura');
 });
 
+Route::group(['prefix' => 'admin/compras', 'middleware' => ['auth']], function () {
+    Route::get('/', 'Admin\CompraController@index')->name('admin.compras.index');
+    Route::get('/crear', 'Admin\CompraController@create')->name('admin.compras.create');
+    Route::get('/productos/buscar', 'Admin\CompraController@searchProducts')
+        ->middleware('throttle:30,1')
+        ->name('admin.compras.productos.buscar');
+    Route::get('/{id}/imprimir', 'Admin\CompraController@print')->whereNumber('id')->name('admin.compras.print');
+    Route::get('/{id}/editar', 'Admin\CompraController@edit')->whereNumber('id')->name('admin.compras.edit');
+    Route::post('/proveedores', 'Admin\CompraController@storeSupplier')->name('admin.compras.proveedores.store');
+    Route::put('/proveedores/{id}', 'Admin\CompraController@updateSupplier')->name('admin.compras.proveedores.update');
+    Route::post('/', 'Admin\CompraController@store')->name('admin.compras.store');
+    Route::put('/{id}', 'Admin\CompraController@update')->whereNumber('id')->name('admin.compras.update');
+    Route::delete('/{id}', 'Admin\CompraController@destroy')->whereNumber('id')->name('admin.compras.destroy');
+    Route::post('/{id}/recibir', 'Admin\CompraController@receive')->whereNumber('id')->name('admin.compras.recibir');
+});
+
 Route::get('users/card', ['as' => 'users.card', 'uses' => 'UsersController@showCardList']);
 Route::get('users/print', ['as' => 'users.print', 'uses' => 'UsersController@showPrintList']);
 Route::get('users/{user_id}/permissions', ['as' => 'users.permissions', 'uses' => 'UsersController@editPermissions']);
 Route::post('users/permissions', ['as' => 'users.permissions', 'uses' => 'UsersController@updatePermissions']);
+Route::post('users/impersonate', 'UsersController@impersonate')->name('users.impersonate');
+Route::post('users/impersonate/stop', 'UsersController@stopImpersonating')->name('users.impersonate.stop');
 Route::resource('users', 'UsersController');
 
 Route::post('descuento-global/update', ['as' => 'descuento-global.update', 'uses' => 'OrderInvenController@actualizarDescuentoGlobal']);
@@ -390,6 +411,9 @@ Route::get('consulta-cliente/{rif?}', ['as' => 'consulta-cliente', 'uses' => 'Pe
 Route::post('consulta-cliente-seniat', ['as' => 'consulta-cliente-seniat', 'uses' => 'PedidosController@verifyClientSeniatNew']);
 
 Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'role:admin|admin_pedidos|gerente|vendedor|facturacion_dacabe']], function () {
+    Route::get('busqueda-global', 'Admin\GlobalSearchController')
+        ->middleware('throttle:30,1')
+        ->name('admin.global-search');
     Route::get('logistica/dashboard', 'Admin\LogisticaController@dashboard')->name('admin.logistica.dashboard');
     Route::get('logistica/clientes/{rif}/pedidos', 'Admin\LogisticaController@getPedidosCliente')->name('admin.logistica.pedidos_cliente');
     Route::post('logistica/auto-bultos-sugeridos', 'Admin\LogisticaController@autoCrearBultosSugeridos')->name('admin.logistica.auto_bultos_sugeridos');

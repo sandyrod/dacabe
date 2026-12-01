@@ -240,6 +240,12 @@
         /* Primary color */
     }
 
+    .manager-accordion .list-group-item .label-report-new i {
+        color: #b45309;
+        margin: 0;
+        width: auto;
+    }
+
     .manager-accordion .label-report-new {
         display: inline-flex;
         align-items: center;
@@ -366,19 +372,566 @@
     .bg-gradient-danger {
         background: linear-gradient(45deg, #cb2d3e 0%, #ef473a 100%);
     }
+
+    .activity-feed-item {
+        padding: 0.75rem !important;
+        border: 1px solid #e6e9ed;
+        border-left: 5px solid #2f7d73;
+        border-radius: 12px;
+        background: #f1f8f5;
+        box-shadow: 0 4px 12px rgba(27, 45, 54, 0.06);
+        transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .activity-feed-item:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 7px 18px rgba(27, 45, 54, 0.1);
+    }
+
+    .activity-feed-item.payment {
+        border-left-color: #b7791f;
+        background: #fbf5e4;
+    }
+
+    .activity-feed-item.retention {
+        border-left-color: #bd4b3b;
+        background: #fbefed;
+    }
+
+    .activity-feed-topline,
+    .activity-feed-heading {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+    }
+
+    .activity-feed-topline {
+        justify-content: space-between;
+        margin-bottom: 0.4rem;
+    }
+
+    .activity-feed-heading {
+        min-width: 0;
+        flex-wrap: wrap;
+    }
+
+    .activity-feed-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.2rem 0.55rem;
+        border-radius: 20px;
+        background: #28756c;
+        color: #fff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .activity-feed-item.payment .activity-feed-badge {
+        background: #a87316;
+    }
+
+    .activity-feed-item.retention .activity-feed-badge {
+        background: #ad4537;
+    }
+
+    .activity-feed-title {
+        margin: 0;
+        color: #173c36;
+        font-size: 0.9rem;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .activity-feed-item.payment .activity-feed-title {
+        color: #59400e;
+    }
+
+    .activity-feed-item.retention .activity-feed-title {
+        color: #632c25;
+    }
+
+    .activity-feed-message {
+        flex: 1 1 20rem;
+        min-width: 0;
+        margin: 0;
+        color: #303943;
+        font-size: 0.85rem;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+    }
+
+    .activity-feed-message strong {
+        color: #17212b;
+    }
+
+    .activity-feed-time {
+        color: #77818b;
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    .activity-feed-details {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .activity-feed-footer {
+        display: flex;
+        justify-content: flex-end;
+        flex: 0 0 auto;
+    }
+
+    .activity-feed-link {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.6rem;
+        border: 1px solid rgba(40, 117, 108, 0.24);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.72);
+        font-size: 0.78rem;
+        color: #236a61;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .activity-feed-link:hover,
+    .activity-feed-link:focus {
+        border-color: #28756c;
+        background: #fff;
+        color: #174e47;
+        text-decoration: none;
+    }
+
+    .activity-category + .activity-category {
+        border-top: 1px solid #e6e9ed;
+    }
+
+    .activity-category-toggle {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 0.85rem 0.65rem;
+        border: 0;
+        background: transparent;
+        color: #303943;
+        text-align: left;
+        font-weight: 600;
+        transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .activity-category-toggle:hover,
+    .activity-category-toggle:focus {
+        color: #236a61;
+        background: #f4f8f7;
+        text-decoration: none;
+    }
+
+    .activity-feed-panel.manager-card {
+        overflow: hidden;
+        border: 1px solid #dfe8e5;
+        border-top: 4px solid #28756c;
+        border-radius: 10px;
+        box-shadow: 0 8px 22px rgba(27, 45, 54, 0.08);
+    }
+
+    .activity-feed-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 1rem 1.15rem;
+        background: linear-gradient(110deg, #f1f7f5 0%, #fff 72%);
+    }
+
+    .activity-heading-mark {
+        display: grid;
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border-radius: 50%;
+        background: #dfefeb;
+        color: #28756c;
+    }
+
+    .activity-total {
+        padding: 0.35rem 0.65rem;
+        border: 1px solid #dce8e4;
+        border-radius: 20px;
+        background: #fff;
+        color: #52635f;
+        font-size: 0.78rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+
+    .activity-category-toggle:hover {
+        background: #f4f8f7;
+    }
+
+    .activity-category-toggle .activity-chevron {
+        margin-left: auto;
+        color: #77818b;
+        transition: transform 0.2s ease;
+    }
+
+    .activity-category-toggle[aria-expanded="true"] .activity-chevron {
+        transform: rotate(180deg);
+    }
+
+    .manager-alerts {
+        overflow: hidden;
+        border: 1px solid #e1e8f0;
+        border-top: 4px solid #244c7c;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 8px 22px rgba(27, 45, 54, 0.07);
+    }
+
+    .manager-alerts-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.25rem;
+        background: linear-gradient(110deg, #f3f6fb 0%, #fff 75%);
+    }
+
+    .manager-alerts-title {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin: 0;
+        color: #23364d;
+        font-size: 1.05rem;
+        font-weight: 700;
+    }
+
+    .manager-alerts-title i {
+        color: #315d8c;
+    }
+
+    .manager-alerts-subtitle,
+    .manager-alerts-updated {
+        color: #718096;
+        font-size: 0.8rem;
+    }
+
+    .manager-alerts-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+    }
+
+    .manager-alerts-refresh {
+        flex: 0 0 auto;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+
+    .manager-alerts-refresh i {
+        margin-right: 0.35rem;
+    }
+
+    .manager-alerts.is-refreshing .manager-alerts-refresh i {
+        animation: manager-spin 0.8s linear infinite;
+    }
+
+    .manager-alerts-error {
+        display: none;
+        margin: 0 1.25rem;
+        color: #a4262c;
+        font-size: 0.82rem;
+    }
+
+    .manager-alerts.has-error .manager-alerts-error {
+        display: block;
+    }
+
+    .stats-container > .col > a {
+        display: block;
+        height: 100%;
+        border-radius: 15px;
+        text-decoration: none;
+    }
+
+    .stats-container .manager-card {
+        transition: transform 0.22s ease, box-shadow 0.22s ease, filter 0.22s ease;
+    }
+
+    .stats-container > .col > a:hover .manager-card,
+    .stats-container > .col > a:focus-visible .manager-card {
+        transform: translateY(-4px);
+        box-shadow: 0 13px 26px rgba(27, 45, 54, 0.18);
+        filter: saturate(1.06);
+    }
+
+    .stats-container .manager-card.is-updated {
+        animation: manager-signal-pulse 0.75s ease-out;
+    }
+
+    .manager-alerts.is-refreshing .stats-container {
+        opacity: 0.72;
+        transition: opacity 0.2s ease;
+    }
+
+    .activity-trend {
+        padding: 1.1rem 1.15rem 1.25rem;
+        border-top: 1px solid #e6e9ed;
+        background: linear-gradient(180deg, #fbfcfe 0%, #fff 100%);
+    }
+
+    .activity-trend-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+
+    .activity-trend-title {
+        margin: 0;
+        color: #26384d;
+        font-size: 0.95rem;
+        font-weight: 700;
+    }
+
+    .activity-trend-subtitle {
+        color: #7a8796;
+        font-size: 0.78rem;
+    }
+
+    .activity-trend-legend {
+        display: flex;
+        align-items: center;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.8rem;
+        color: #687789;
+        font-size: 0.72rem;
+    }
+
+    .activity-trend-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+    }
+
+    .activity-trend-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+    }
+
+    .activity-trend-chart {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-around;
+        gap: 0.75rem;
+        min-height: 142px;
+        overflow-x: auto;
+        padding: 0.45rem 0.2rem 0;
+    }
+
+    .activity-trend-day {
+        display: flex;
+        flex: 1 0 42px;
+        flex-direction: column;
+        align-items: center;
+        min-width: 42px;
+        color: #718096;
+        font-size: 0.7rem;
+    }
+
+    .activity-trend-total {
+        height: 1.1rem;
+        color: #526174;
+        font-size: 0.68rem;
+        font-weight: 700;
+    }
+
+    .activity-trend-bars {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 3px;
+        width: 100%;
+        height: 100px;
+        border-bottom: 1px solid #dce3eb;
+    }
+
+    .activity-trend-bar {
+        width: min(18%, 11px);
+        min-width: 5px;
+        border-radius: 4px 4px 0 0;
+        transition: height 0.35s ease, opacity 0.2s ease;
+    }
+
+    .activity-trend-bar.orders { background: #2f8f78; }
+    .activity-trend-bar.payments { background: #d29a35; }
+    .activity-trend-bar.retentions { background: #c65a4a; }
+
+    .activity-trend-label {
+        margin-top: 0.4rem;
+        white-space: nowrap;
+    }
+
+    .activity-trend-summary {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-top: 0.9rem;
+        color: #687789;
+        font-size: 0.77rem;
+    }
+
+    .activity-trend-summary strong {
+        color: #26384d;
+    }
+
+    @keyframes manager-spin {
+        to { transform: rotate(360deg); }
+    }
+
+    @keyframes manager-signal-pulse {
+        0% { filter: brightness(1.14); }
+        100% { filter: brightness(1); }
+    }
+
+    @media (max-width: 575.98px) {
+        .activity-feed-topline {
+            align-items: flex-start;
+            flex-direction: column-reverse;
+            gap: 0.4rem;
+        }
+
+        .activity-feed-time {
+            align-self: flex-end;
+        }
+
+        .activity-feed-details {
+            align-items: flex-start;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .activity-feed-footer {
+            align-self: flex-end;
+        }
+
+        .manager-alerts-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+
+        .activity-trend-header {
+            align-items: flex-start;
+            flex-direction: column;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .manager-alerts.is-refreshing .manager-alerts-refresh i,
+        .stats-container .manager-card,
+        .activity-trend-bar {
+            animation: none;
+            transition: none;
+        }
+    }
 </style>
 @endsection
 
 @section('content')
 
-    <!-- Encabezado con Indicadores -->
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 stats-container mb-4">
+    @php
+        $canGeneratePriceLists = Auth::user()->canGeneratePriceLists();
+        $canImpersonateSellers = Auth::user()->canImpersonateSellers();
+        $dashboardActionColumnClass = $canGeneratePriceLists && $canImpersonateSellers
+            ? 'col-12 col-md-6'
+            : 'col-12';
+    @endphp
+    @if ($canGeneratePriceLists || $canImpersonateSellers)
+        <div class="row mb-3">
+            @if ($canGeneratePriceLists)
+                <div class="{{ $dashboardActionColumnClass }} mb-3 mb-md-0">
+                    <section class="card border-0 shadow-sm h-100"
+                        style="border-radius:14px;background:linear-gradient(110deg,#eef8f8 0%,#fff 75%);border-left:5px solid #087e8b !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="mr-3 d-flex align-items-center justify-content-center"
+                                style="width:48px;height:48px;flex:0 0 48px;border-radius:12px;background:#d8eeee;color:#087e8b;">
+                                <i class="fas fa-tags fa-lg" aria-hidden="true"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h2 class="h5 mb-1" style="color:#17324d;">Lista de precios para clientes</h2>
+                                <p class="text-muted mb-2">Filtra productos y genera el catálogo en PDF.</p>
+                                <a href="{{ route('admin.lista-precios.index') }}" class="btn btn-sm btn-success">
+                                    <i class="fas fa-file-pdf mr-1" aria-hidden="true"></i>Generar Lista de Precios
+                                </a>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            @endif
+
+            @if ($canImpersonateSellers)
+                <div class="{{ $dashboardActionColumnClass }} mb-3 mb-md-0">
+                    <section class="card border-0 shadow-sm h-100" role="note"
+                        style="border-radius:14px;background:linear-gradient(110deg,#eef5ff 0%,#fff 75%);border-left:5px solid #2a5298 !important;">
+                        <div class="card-body d-flex align-items-center">
+                            <div class="mr-3 d-flex align-items-center justify-content-center"
+                                style="width:48px;height:48px;flex:0 0 48px;border-radius:12px;background:#dce9fb;color:#1e3c72;">
+                                <i class="fas fa-user-secret fa-lg" aria-hidden="true"></i>
+                            </div>
+                            <div>
+                                <h2 class="h5 mb-1" style="color:#1e3c72;">Impersonar vendedores</h2>
+                                <p class="mb-0 text-muted">
+                                    Abre el menú de usuario, arriba a la derecha, selecciona
+                                    <strong>Impersonar vendedor</strong> e ingresa su correo. Podrás volver a tu cuenta
+                                    desde ese mismo menú.
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            @endif
+        </div>
+    @endif
+
+    <section class="manager-alerts mb-4" id="manager-alerts" aria-labelledby="manager-alerts-heading">
+        <div class="manager-alerts-header">
+            <div>
+                <h2 class="manager-alerts-title" id="manager-alerts-heading">
+                    <i class="fas fa-clipboard-check"></i> Centro de atención gerencial
+                </h2>
+                <div class="manager-alerts-subtitle mt-1">Indicadores operativos y financieros</div>
+            </div>
+            <div class="manager-alerts-actions">
+                <span class="manager-alerts-updated" id="manager-alerts-updated" aria-live="polite">
+                    Actualizado {{ now()->format('H:i:s') }}
+                </span>
+                <button type="button" class="btn btn-sm btn-outline-primary manager-alerts-refresh" id="manager-alerts-refresh">
+                    <i class="fas fa-sync-alt" aria-hidden="true"></i> Actualizar
+                </button>
+            </div>
+        </div>
+        <div class="manager-alerts-error" id="manager-alerts-error" role="alert">
+            No fue posible actualizar los indicadores. Inténtalo nuevamente.
+        </div>
+        <div class="p-3" id="manager-alerts-content" aria-busy="false">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 stats-container mb-0">
 
         <!-- Primera Fila -->
         <!-- Client Sync Indicator -->
         <div class="col mb-3">
             <a href="{{ url('vendedores/sincronizar-clientes') }}" class="text-decoration-none text-reset h-100 w-100 d-block">
-                <div class="card manager-card h-100" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                <div class="card manager-card h-100" data-manager-kpi="clients" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
                     <div class="card-body">
                         <h6 class="text-white mb-2"><i class="fas fa-sync-alt mr-1"></i> Sinc. Clientes</h6>
                         <div class="d-flex justify-content-between align-items-end mb-1">
@@ -388,9 +941,9 @@
                             </small>
                         </div>
                         <div class="progress" style="height: 8px; border-radius: 4px;">
-                            <div class="progress-bar bg-gradient-light" role="progressbar"
-                                style="width: 100%; background: rgba(255,255,255,0.3);"
-                                aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                            <div class="progress-bar bg-gradient-light" id="manager-clients-progress" role="progressbar"
+                                style="width: {{ $pedidosSinCruceCount > 0 ? '100%' : '0%' }}; background: rgba(255,255,255,0.3);"
+                                aria-valuenow="{{ $pedidosSinCruceCount > 0 ? 1 : 0 }}" aria-valuemin="0" aria-valuemax="1"></div>
                         </div>
                         <div class="mt-2">
                             <small class="text-white-50">
@@ -406,26 +959,27 @@
         <!-- Pedidos Indicator -->
         <div class="col mb-3">
             <a href="{{ url('pedidos') }}" class="text-decoration-none text-reset h-100 w-100 d-block">
-                <div class="card manager-card h-100">
+                <div class="card manager-card h-100" data-manager-kpi="orders">
                     <div class="card-body">
                         <h6 class="text-muted mb-2"><i class="fas fa-shopping-bag mr-1"></i> Pedidos</h6>
                         <div class="d-flex justify-content-between align-items-end mb-1">
-                            <h3 class="mb-0">{{ $totalOrdersCount }}</h3>
-                            <small class="text-success font-weight-bold">
+                            <h3 class="mb-0" id="manager-orders-total">{{ $totalOrdersCount }}</h3>
+                            <small class="text-success font-weight-bold" id="manager-orders-approved-percent">
                                 {{ $totalOrdersCount > 0 ? round(($approvedOrdersCount / $totalOrdersCount) * 100) : 0 }}% Aprobados
                             </small>
                         </div>
+                        <small class="text-muted d-block mb-1"><span id="manager-orders-created-today">{{ $createdOrdersCount }}</span> creados hoy</small>
                         <div class="progress" style="height: 10px; border-radius: 5px;">
-                            <div class="progress-bar bg-gradient-success" role="progressbar"
+                            <div class="progress-bar bg-gradient-success" id="manager-orders-approved-progress" role="progressbar"
                                 style="width: {{ $totalOrdersCount > 0 ? ($approvedOrdersCount / $totalOrdersCount) * 100 : 0 }}%"
                                 aria-valuenow="{{ $approvedOrdersCount }}" aria-valuemin="0" aria-valuemax="{{ $totalOrdersCount }}"></div>
-                            <div class="progress-bar bg-warning" role="progressbar"
+                            <div class="progress-bar bg-warning" id="manager-orders-pending-progress" role="progressbar"
                                 style="width: {{ $totalOrdersCount > 0 ? ($pendingOrdersCount / $totalOrdersCount) * 100 : 0 }}%"
                                 aria-valuenow="{{ $pendingOrdersCount }}" aria-valuemin="0" aria-valuemax="{{ $totalOrdersCount }}"></div>
                         </div>
                         <div class="d-flex justify-content-between mt-2">
-                            <small class="text-muted">{{ $approvedOrdersCount }} Aprobados</small>
-                            <small class="text-muted">{{ $pendingOrdersCount }} Pendientes</small>
+                            <small class="text-muted"><span id="manager-orders-approved-count">{{ $approvedOrdersCount }}</span> Aprobados</small>
+                            <small class="text-muted"><span id="manager-orders-pending-count">{{ $pendingOrdersCount }}</span> Pendientes</small>
                         </div>
                     </div>
                 </div>
@@ -436,26 +990,26 @@
         <!-- Pagos Indicator -->
         <div class="col mb-3">
             <a href="{{ url('admin/pagos/aprobar') }}" class="text-decoration-none text-reset h-100 w-100 d-block">
-                <div class="card manager-card h-100">
+                <div class="card manager-card h-100" data-manager-kpi="payments">
                     <div class="card-body">
                         <h6 class="text-muted mb-2"><i class="fas fa-money-bill-wave mr-1"></i> Pagos Recibidos</h6>
                         <div class="d-flex justify-content-between align-items-end mb-1">
-                            <h3 class="mb-0">{{ $totalPaymentsCount }}</h3>
-                            <small class="text-info font-weight-bold">
+                            <h3 class="mb-0" id="manager-payments-total">{{ $totalPaymentsCount }}</h3>
+                            <small class="text-info font-weight-bold" id="manager-payments-approved-percent">
                                 {{ $totalPaymentsCount > 0 ? round(($approvedPaymentsCount / $totalPaymentsCount) * 100) : 0 }}% Procesados
                             </small>
                         </div>
                         <div class="progress" style="height: 10px; border-radius: 5px;">
-                            <div class="progress-bar bg-gradient-info" role="progressbar"
+                            <div class="progress-bar bg-gradient-info" id="manager-payments-approved-progress" role="progressbar"
                                 style="width: {{ $totalPaymentsCount > 0 ? ($approvedPaymentsCount / $totalPaymentsCount) * 100 : 0 }}%"
                                 aria-valuenow="{{ $approvedPaymentsCount }}" aria-valuemin="0" aria-valuemax="{{ $totalPaymentsCount }}"></div>
-                            <div class="progress-bar bg-warning" role="progressbar"
+                            <div class="progress-bar bg-warning" id="manager-payments-pending-progress" role="progressbar"
                                 style="width: {{ $totalPaymentsCount > 0 ? ($pendingPaymentsCount / $totalPaymentsCount) * 100 : 0 }}%"
                                 aria-valuenow="{{ $pendingPaymentsCount }}" aria-valuemin="0" aria-valuemax="{{ $totalPaymentsCount }}"></div>
                         </div>
                         <div class="d-flex justify-content-between mt-2">
-                            <small class="text-muted">{{ $approvedPaymentsCount }} Aprobados</small>
-                            <small class="text-muted">{{ $pendingPaymentsCount }} Pendientes</small>
+                            <small class="text-muted"><span id="manager-payments-approved-count">{{ $approvedPaymentsCount }}</span> Aprobados</small>
+                            <small class="text-muted"><span id="manager-payments-pending-count">{{ $pendingPaymentsCount }}</span> Pendientes</small>
                         </div>
                     </div>
                 </div>
@@ -465,26 +1019,26 @@
         <!-- Comisiones Indicator -->
         <div class="col mb-3">
             <a href="{{ url('comisiones') }}" class="text-decoration-none text-reset h-100 w-100 d-block">
-                <div class="card manager-card h-100">
+                <div class="card manager-card h-100" data-manager-kpi="commissions">
                     <div class="card-body">
                         <h6 class="text-muted mb-2"><i class="fas fa-chart-pie mr-1"></i> Comisiones</h6>
                         <div class="d-flex justify-content-between align-items-end mb-1">
-                            <h4 class="mb-0">${{ number_format($totalCommissions, 2) }}</h4>
-                            <small class="text-primary font-weight-bold">
+                            <h4 class="mb-0" id="manager-commissions-total">${{ number_format($totalCommissions, 2) }}</h4>
+                            <small class="text-primary font-weight-bold" id="manager-commissions-paid-percent">
                                 {{ $totalCommissions > 0 ? round(($paidCommissions / $totalCommissions) * 100) : 0 }}% Pagadas
                             </small>
                         </div>
                         <div class="progress" style="height: 10px; border-radius: 5px;">
-                            <div class="progress-bar bg-primary" role="progressbar"
+                            <div class="progress-bar bg-primary" id="manager-commissions-paid-progress" role="progressbar"
                                 style="width: {{ $totalCommissions > 0 ? ($paidCommissions / $totalCommissions) * 100 : 0 }}%"
                                 aria-valuenow="{{ $paidCommissions }}" aria-valuemin="0" aria-valuemax="{{ $totalCommissions }}"></div>
-                            <div class="progress-bar bg-secondary" role="progressbar"
+                            <div class="progress-bar bg-secondary" id="manager-commissions-pending-progress" role="progressbar"
                                 style="width: {{ $totalCommissions > 0 ? ($pendingCommissions / $totalCommissions) * 100 : 0 }}%"
                                 aria-valuenow="{{ $pendingCommissions }}" aria-valuemin="0" aria-valuemax="{{ $totalCommissions }}"></div>
                         </div>
                         <div class="d-flex justify-content-between mt-2">
-                            <small class="text-muted">${{ number_format($paidCommissions, 2) }} Pagadas</small>
-                            <small class="text-muted">${{ number_format($pendingCommissions, 2) }} Pendientes</small>
+                            <small class="text-muted">$<span id="manager-commissions-paid">{{ number_format($paidCommissions, 2) }}</span> Pagadas</small>
+                            <small class="text-muted">$<span id="manager-commissions-pending">{{ number_format($pendingCommissions, 2) }}</span> Pendientes</small>
                         </div>
                     </div>
                 </div>
@@ -494,7 +1048,7 @@
         <!-- Retenciones Indicator -->
         <div class="col mb-3">
             <a href="{{ route('admin.retenciones.index') }}" class="text-decoration-none text-white h-100 w-100 d-block">
-                <div class="card manager-card h-100" style="background: linear-gradient(135deg, #9a3412 0%, #c2410c 50%, #ea580c 100%);">
+                <div class="card manager-card h-100" data-manager-kpi="retentions" style="background: linear-gradient(135deg, #9a3412 0%, #c2410c 50%, #ea580c 100%);">
                     <div class="card-body d-flex flex-column justify-content-between" style="color:#fff;">
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <h6 class="mb-0 fw-bold"><i class="fas fa-file-invoice mr-1"></i> Retenciones IVA</h6>
@@ -502,20 +1056,18 @@
                         </div>
                         <div>
                             <div class="d-flex align-items-end gap-2 mb-1">
-                                <h3 class="mb-0 mr-2 fw-bold">{{ $retencionesPendientesCount }}</h3>
-                                <p class="mb-0 small" style="opacity:.85;">comprobante{{ $retencionesPendientesCount != 1 ? 's' : '' }} pendiente{{ $retencionesPendientesCount != 1 ? 's' : '' }}</p>
+                                <h3 class="mb-0 mr-2 fw-bold" id="manager-retentions-count">{{ $retencionesPendientesCount }}</h3>
+                                <p class="mb-0 small"><span id="manager-retentions-label">comprobante{{ $retencionesPendientesCount != 1 ? 's' : '' }} pendiente{{ $retencionesPendientesCount != 1 ? 's' : '' }}</span></p>
                             </div>
                             <small style="opacity:.8; font-size:12px;">
-                                Bs. {{ number_format($retencionesPendientesBs, 2, ',', '.') }} por validar
+                                Bs. <span id="manager-retentions-amount">{{ number_format($retencionesPendientesBs, 2, ',', '.') }}</span> por validar
                             </small>
                         </div>
-                        @if($retencionesPendientesCount > 0)
-                        <div class="mt-2">
+                        <div class="mt-2 {{ $retencionesPendientesCount > 0 ? '' : 'd-none' }}" id="manager-retentions-alert">
                             <span style="background:rgba(255,255,255,.2); border-radius:20px; padding:3px 10px; font-size:11px; font-weight:700; letter-spacing:.5px;">
                                 <i class="fas fa-exclamation-circle mr-1"></i> REQUIERE ATENCIÓN
                             </span>
                         </div>
-                        @endif
                     </div>
                 </div>
             </a>
@@ -543,6 +1095,8 @@
         </div>
 
     </div>
+        </div>
+    </section>
 
     <!-- Menu Acordeon Centrado -->
     <div class="row justify-content-center mt-3">
@@ -827,6 +1381,162 @@
 
                 </div>
             </div>
+            <section class="card manager-card activity-feed-panel mt-3" aria-labelledby="activity-feed-title">
+                <div class="activity-feed-header">
+                    <span class="activity-heading-mark"><i class="fas fa-comments"></i></span>
+                    <div class="flex-fill">
+                        <h5 class="mb-0" id="activity-feed-title">Actividad reciente</h5>
+                        <small class="text-muted">Movimientos comerciales</small>
+                    </div>
+                    <span class="activity-total">{{ $recentActivity->count() }} eventos</span>
+                </div>
+                <div class="card-body bg-white py-0">
+                    @php
+                        $activityCategories = [
+                            'order' => ['label' => 'Pedidos', 'icon' => 'fa-shopping-bag', 'color' => 'text-success'],
+                            'payment' => ['label' => 'Pagos', 'icon' => 'fa-money-bill-wave', 'color' => 'text-warning'],
+                            'retention' => ['label' => 'Retenciones', 'icon' => 'fa-file-invoice', 'color' => 'text-danger'],
+                        ];
+                    @endphp
+                    <div class="activity-accordion" id="activityFeedAccordion">
+                        @foreach($activityCategories as $type => $category)
+                            @php
+                                $categoryEvents = $recentActivity->where('type', $type);
+                            @endphp
+                            <div class="activity-category">
+                                <h6 class="mb-0">
+                                    <button class="activity-category-toggle collapsed" type="button" data-toggle="collapse"
+                                        data-target="#activity-{{ $type }}" aria-expanded="false" aria-controls="activity-{{ $type }}">
+                                        <i class="fas {{ $category['icon'] }} {{ $category['color'] }} mr-2"></i>
+                                        {{ $category['label'] }}
+                                        <span class="badge badge-light ml-2">{{ $categoryEvents->count() }}</span>
+                                        <i class="fas fa-chevron-down activity-chevron"></i>
+                                    </button>
+                                </h6>
+                                <div id="activity-{{ $type }}" class="collapse" data-parent="#activityFeedAccordion">
+                                    <div class="row pt-2 pb-3">
+                                        @forelse($categoryEvents as $activity)
+                                    <div class="col-12 mb-3">
+                                                <article class="activity-feed-item {{ $activity->type }} p-3">
+                                            @php
+                                                $payment = $activity->type === 'payment' ? $activity->payment : null;
+                                                $isBolivares = $payment && in_array(mb_strtolower((string) $payment->moneda_pago), ['bs', 'bolívares', 'bolivares'], true);
+                                                $amount = $payment ? ($isBolivares && (float) $payment->monto_bs > 0 ? $payment->monto_bs : $payment->monto) : 0;
+                                                $currency = $payment ? ($isBolivares ? 'Bs.' : ($payment->moneda_pago === 'No Indicado' ? 'moneda no indicada' : '$')) : '';
+                                                $method = $payment ? (optional($payment->tipo_pago)->DPAGO ?: optional($payment->pago_destino)->nombre ?: 'método no indicado') : '';
+                                                $activityTitle = $activity->type === 'order'
+                                                    ? 'Nuevo pedido registrado'
+                                                    : ($activity->type === 'payment' ? 'Nuevo pago recibido' : 'Comprobante de retención cargado');
+                                            @endphp
+
+                                            <div class="activity-feed-topline">
+                                                <div class="activity-feed-heading">
+                                                    <span class="activity-feed-badge">
+                                                        <i class="fas {{ $category['icon'] }}" aria-hidden="true"></i>
+                                                        {{ $category['label'] }}
+                                                    </span>
+                                                    <h6 class="activity-feed-title">{{ $activityTitle }}</h6>
+                                                </div>
+                                                <time class="activity-feed-time" datetime="{{ $activity->occurred_at->toIso8601String() }}"
+                                                    title="{{ $activity->occurred_at->format('d/m/Y H:i') }}">
+                                                    {{ $activity->occurred_at->diffForHumans() }}
+                                                </time>
+                                            </div>
+
+                                            <div class="activity-feed-details">
+                                                <p class="activity-feed-message">
+                                                    <strong>{{ $activity->seller }}</strong>
+                                                    @if($activity->type === 'order')
+                                                            registró un nuevo pedido para <strong>{{ $activity->client }}</strong>
+                                                            @if(trim((string) $activity->observations) !== '')
+                                                                con observaciones: “{{ $activity->observations }}”
+                                                            @else
+                                                                sin observaciones adicionales.
+                                                            @endif
+                                                        @elseif($activity->type === 'payment')
+                                                            registró un pago para <strong>{{ $activity->client }}</strong>
+                                                            @if($activity->order_ids->isNotEmpty())
+                                                                en los pedidos <strong>{{ $activity->order_ids->map(function ($id) { return '#' . $id; })->implode(', ') }}</strong>
+                                                            @endif
+                                                            por <strong>{{ $currency }} {{ number_format((float) $amount, 2, ',', '.') }}</strong>
+                                                            en <strong>{{ $method }}</strong>.
+                                                        @else
+                                                            cargó un comprobante de retención para <strong>{{ $activity->client }}</strong>.
+                                                    @endif
+                                                </p>
+
+                                                <div class="activity-feed-footer">
+                                                    @if($activity->type === 'order')
+                                                        <a href="{{ url('pedidos/pdf/' . $activity->order_id) }}" target="_blank" rel="noopener" class="activity-feed-link small">
+                                                            Ver pedido <i class="fas fa-arrow-right ml-2"></i>
+                                                        </a>
+                                                    @elseif($activity->type === 'retention')
+                                                        <a href="{{ route('admin.retenciones.index', ['cliente' => $activity->client]) }}" class="activity-feed-link small">
+                                                            Revisar retenciones <i class="fas fa-arrow-right ml-2"></i>
+                                                        </a>
+                                                    @else
+                                                        <a href="{{ url('admin/pagos/aprobar') }}" class="activity-feed-link small">
+                                                            Ver pagos <i class="fas fa-arrow-right ml-2"></i>
+                                                        </a>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                                </article>
+                                            </div>
+                                        @empty
+                                            <div class="col-12 py-2 text-muted small">No hay eventos recientes en esta categoría.</div>
+                                        @endforelse
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+                @php
+                    $activityTrendMax = max(1, $activityTrend->max(function ($day) {
+                        return max($day['orders'], $day['payments'], $day['retentions']);
+                    }));
+                    $activityOrdersTotal = $activityTrend->sum('orders');
+                    $activityPaymentsTotal = $activityTrend->sum('payments');
+                    $activityRetentionsTotal = $activityTrend->sum('retentions');
+                @endphp
+                <div class="activity-trend" id="manager-activity-trend">
+                    <div class="activity-trend-header">
+                        <div>
+                            <h6 class="activity-trend-title">Actividad de los últimos 7 días</h6>
+                            <small class="activity-trend-subtitle">Movimientos registrados por día</small>
+                        </div>
+                        <a href="{{ url('lista-productos') }}" class="btn btn-sm btn-outline-primary">
+                            <i class="fas fa-tags mr-1" aria-hidden="true"></i> Lista de precios
+                        </a>
+                    </div>
+                    <div class="activity-trend-legend" aria-label="Leyenda del gráfico">
+                        <span class="activity-trend-legend-item"><span class="activity-trend-dot" style="background:#2f8f78;"></span> Pedidos</span>
+                        <span class="activity-trend-legend-item"><span class="activity-trend-dot" style="background:#d29a35;"></span> Pagos</span>
+                        <span class="activity-trend-legend-item"><span class="activity-trend-dot" style="background:#c65a4a;"></span> Retenciones</span>
+                    </div>
+                    <div class="activity-trend-chart" id="manager-activity-chart" role="img" aria-label="Cantidad de pedidos, pagos y retenciones registrados en los últimos siete días">
+                        @foreach($activityTrend as $day)
+                            @php($dayTotal = $day['orders'] + $day['payments'] + $day['retentions'])
+                            <div class="activity-trend-day" data-trend-day="{{ $day['key'] }}" title="{{ $day['label'] }}: {{ $day['orders'] }} pedidos, {{ $day['payments'] }} pagos, {{ $day['retentions'] }} retenciones">
+                                <span class="activity-trend-total" data-trend-total>{{ $dayTotal ?: '' }}</span>
+                                <div class="activity-trend-bars">
+                                    <span class="activity-trend-bar orders" data-trend-bar="orders" title="Pedidos: {{ $day['orders'] }}" style="height: {{ $day['orders'] > 0 ? max(4, round(($day['orders'] / $activityTrendMax) * 100)) : 0 }}%;"></span>
+                                    <span class="activity-trend-bar payments" data-trend-bar="payments" title="Pagos: {{ $day['payments'] }}" style="height: {{ $day['payments'] > 0 ? max(4, round(($day['payments'] / $activityTrendMax) * 100)) : 0 }}%;"></span>
+                                    <span class="activity-trend-bar retentions" data-trend-bar="retentions" title="Retenciones: {{ $day['retentions'] }}" style="height: {{ $day['retentions'] > 0 ? max(4, round(($day['retentions'] / $activityTrendMax) * 100)) : 0 }}%;"></span>
+                                </div>
+                                <span class="activity-trend-label">{{ $day['label'] }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="activity-trend-summary">
+                        <span>Pedidos: <strong data-trend-summary="orders">{{ $activityOrdersTotal }}</strong></span>
+                        <span>Pagos: <strong data-trend-summary="payments">{{ $activityPaymentsTotal }}</strong></span>
+                        <span>Retenciones: <strong data-trend-summary="retentions">{{ $activityRetentionsTotal }}</strong></span>
+                    </div>
+                    <small class="activity-trend-subtitle d-block mt-2 {{ ($activityOrdersTotal + $activityPaymentsTotal + $activityRetentionsTotal) > 0 ? 'd-none' : '' }}" id="manager-activity-empty">Sin movimientos registrados durante este período.</small>
+                </div>
+            </section>
         </div>
         <div class="col-xs-12 col-sm-12 col-md-4 col-lg-4">
 
@@ -855,7 +1565,7 @@
                                     aria-controls="collapseInventario">
                                     <span>
                                         <i class="fas fa-boxes icon-main"></i> Inventario
-                                        <span class="label-report-new d-none"><i class="fas fa-bell"></i></span>
+                                        <span class="label-report-new"><i class="fas fa-bell"></i> Nuevo</span>
                                     </span>
                                     <i class="fas fa-chevron-down"></i>
                                 </button>
@@ -896,6 +1606,13 @@
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-warehouse"></i> Inventario Inicial
                                         </a>
+                                        @if (Auth::user()->canManagePurchases())
+                                            <a href="{{ route('admin.compras.index') }}"
+                                                class="list-group-item list-group-item-action">
+                                                <i class="fas fa-file-invoice-dollar"></i> Gestión de Compras
+                                                <span class="label-report-new"><i class="fas fa-bell"></i> Nuevo</span>
+                                            </a>
+                                        @endif
                                         <a href="{{ url('/admin/productos/auditoria') }}"
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-clipboard-check"></i> Auditoria de productos
@@ -1191,29 +1908,141 @@
 
 @push('scripts')
 <script>
-// Cargar contador de pedidos sin cruce dinámicamente
 $(document).ready(function() {
-    $.ajax({
-        url: '{{ route("sincronizar.clientes.get.pedidos.sin.cruce") }}',
-        type: 'GET',
-        success: function(response) {
-            if (response.success) {
-                const count = response.pedidos_sin_cruce ? response.pedidos_sin_cruce.length : 0;
-                $('#pedidos-sin-cruce-count').text(count);
-                
-                // Actualizar la barra de progreso
-                const progressBar = $('#pedidos-sin-cruce-count').closest('.manager-card').find('.progress-bar');
-                if (count > 0) {
-                    progressBar.css('width', '100%');
-                    progressBar.css('background', 'rgba(255,255,255,0.3)');
-                } else {
-                    progressBar.css('width', '0%');
-                    progressBar.css('background', 'rgba(255,255,255,0.1)');
-                }
+    const alertsPanel = document.getElementById('manager-alerts');
+    const refreshButton = document.getElementById('manager-alerts-refresh');
+    const alertsContent = document.getElementById('manager-alerts-content');
+    const updatedLabel = document.getElementById('manager-alerts-updated');
+    const numberFormat = new Intl.NumberFormat('es-VE');
+    const amountFormat = new Intl.NumberFormat('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const commissionFormat = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const percent = (value, total) => total > 0 ? Math.round((value / total) * 100) : 0;
+
+    const setProgress = (id, value, total) => {
+        const progress = document.getElementById(id);
+        const percentage = percent(value, total);
+        progress.style.width = `${percentage}%`;
+        progress.setAttribute('aria-valuenow', value);
+        progress.setAttribute('aria-valuemax', total);
+    };
+
+    const updateTrend = (trend) => {
+        const chartMaximum = Math.max(1, ...trend.map((day) => Math.max(day.orders, day.payments, day.retentions)));
+        const totals = { orders: 0, payments: 0, retentions: 0 };
+        const chart = document.getElementById('manager-activity-chart');
+        chart.replaceChildren();
+
+        trend.forEach((day) => {
+            const dayTotal = day.orders + day.payments + day.retentions;
+            const column = document.createElement('div');
+            column.className = 'activity-trend-day';
+            column.dataset.trendDay = day.key;
+            column.title = `${day.label}: ${day.orders} pedidos, ${day.payments} pagos, ${day.retentions} retenciones`;
+            const totalLabel = document.createElement('span');
+            totalLabel.className = 'activity-trend-total';
+            totalLabel.textContent = dayTotal || '';
+            column.appendChild(totalLabel);
+
+            const bars = document.createElement('div');
+            bars.className = 'activity-trend-bars';
+            ['orders', 'payments', 'retentions'].forEach((type) => {
+                const count = day[type];
+                const bar = document.createElement('span');
+                bar.className = `activity-trend-bar ${type}`;
+                bar.style.height = count > 0 ? `${Math.max(4, Math.round((count / chartMaximum) * 100))}%` : '0%';
+                bar.title = `${type === 'orders' ? 'Pedidos' : (type === 'payments' ? 'Pagos' : 'Retenciones')}: ${count}`;
+                bars.appendChild(bar);
+                totals[type] += count;
+            });
+            column.appendChild(bars);
+
+            const dateLabel = document.createElement('span');
+            dateLabel.className = 'activity-trend-label';
+            dateLabel.textContent = day.label;
+            column.appendChild(dateLabel);
+            chart.appendChild(column);
+        });
+
+        Object.entries(totals).forEach(([type, count]) => {
+            document.querySelector(`[data-trend-summary="${type}"]`).textContent = numberFormat.format(count);
+        });
+        document.getElementById('manager-activity-empty').classList.toggle(
+            'd-none',
+            totals.orders + totals.payments + totals.retentions > 0
+        );
+    };
+
+    refreshButton.addEventListener('click', async function() {
+        refreshButton.disabled = true;
+        alertsPanel.classList.add('is-refreshing');
+        alertsPanel.classList.remove('has-error');
+        alertsContent.setAttribute('aria-busy', 'true');
+
+        try {
+            const response = await fetch('{{ route("manager.dashboard.signals") }}', {
+                headers: { 'Accept': 'application/json' },
+                credentials: 'same-origin',
+                cache: 'no-store'
+            });
+
+            if (!response.ok) {
+                throw new Error(`La actualización respondió con estado ${response.status}`);
             }
-        },
-        error: function() {
-            console.error('Error al cargar contador de pedidos sin cruce');
+
+            const result = await response.json();
+            const signals = result.signals;
+            const orders = signals.orders;
+            const payments = signals.payments;
+            const commissions = signals.commissions;
+            const retentions = signals.retentions;
+
+            document.getElementById('pedidos-sin-cruce-count').textContent = numberFormat.format(signals.unmatched_orders);
+            const clientsProgress = document.getElementById('manager-clients-progress');
+            clientsProgress.style.width = signals.unmatched_orders > 0 ? '100%' : '0%';
+            clientsProgress.setAttribute('aria-valuenow', signals.unmatched_orders > 0 ? 1 : 0);
+
+            document.getElementById('manager-orders-total').textContent = numberFormat.format(orders.total);
+            document.getElementById('manager-orders-created-today').textContent = numberFormat.format(orders.created_today);
+            document.getElementById('manager-orders-approved-percent').textContent = `${percent(orders.approved, orders.total)}% Aprobados`;
+            document.getElementById('manager-orders-approved-count').textContent = numberFormat.format(orders.approved);
+            document.getElementById('manager-orders-pending-count').textContent = numberFormat.format(orders.pending);
+            setProgress('manager-orders-approved-progress', orders.approved, orders.total);
+            setProgress('manager-orders-pending-progress', orders.pending, orders.total);
+
+            document.getElementById('manager-payments-total').textContent = numberFormat.format(payments.total);
+            document.getElementById('manager-payments-approved-percent').textContent = `${percent(payments.approved, payments.total)}% Procesados`;
+            document.getElementById('manager-payments-approved-count').textContent = numberFormat.format(payments.approved);
+            document.getElementById('manager-payments-pending-count').textContent = numberFormat.format(payments.pending);
+            setProgress('manager-payments-approved-progress', payments.approved, payments.total);
+            setProgress('manager-payments-pending-progress', payments.pending, payments.total);
+
+            document.getElementById('manager-commissions-total').textContent = `$${commissionFormat.format(commissions.total)}`;
+            document.getElementById('manager-commissions-paid-percent').textContent = `${percent(commissions.paid, commissions.total)}% Pagadas`;
+            document.getElementById('manager-commissions-paid').textContent = commissionFormat.format(commissions.paid);
+            document.getElementById('manager-commissions-pending').textContent = commissionFormat.format(commissions.pending);
+            setProgress('manager-commissions-paid-progress', commissions.paid, commissions.total);
+            setProgress('manager-commissions-pending-progress', commissions.pending, commissions.total);
+
+            document.getElementById('manager-retentions-count').textContent = numberFormat.format(retentions.count);
+            document.getElementById('manager-retentions-label').textContent = `comprobante${retentions.count === 1 ? '' : 's'} pendiente${retentions.count === 1 ? '' : 's'}`;
+            document.getElementById('manager-retentions-amount').textContent = amountFormat.format(retentions.amount);
+            document.getElementById('manager-retentions-alert').classList.toggle('d-none', retentions.count === 0);
+
+            updateTrend(result.activity_trend);
+            alertsPanel.querySelectorAll('[data-manager-kpi]').forEach((card) => {
+                card.classList.remove('is-updated');
+                void card.offsetWidth;
+                card.classList.add('is-updated');
+            });
+
+            updatedLabel.textContent = `Actualizado ${result.updated_at}`;
+        } catch (error) {
+            console.error('Error al actualizar los indicadores gerenciales', error);
+            alertsPanel.classList.add('has-error');
+        } finally {
+            refreshButton.disabled = false;
+            alertsPanel.classList.remove('is-refreshing');
+            alertsContent.setAttribute('aria-busy', 'false');
         }
     });
 });

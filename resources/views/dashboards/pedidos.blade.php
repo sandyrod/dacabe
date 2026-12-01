@@ -2,6 +2,10 @@
 
 
 @php
+  $vendedorNotificacionesId = \App\Models\Vendedor::query()
+    ->whereRaw('LOWER(TRIM(COALESCE(email, ""))) = ?', [strtolower(trim((string) auth()->user()->email))])
+    ->value('id');
+
   $pagosRechazados = \App\Models\Pago::select('pagos.*')
     ->selectSub(function ($query) {
       $query->from('pagos_pedidos as pp')
@@ -12,11 +16,15 @@
         ->whereColumn('pp.pago_id', 'pagos.id')
         ->selectRaw("GROUP_CONCAT(DISTINCT c.NOMBRE ORDER BY c.NOMBRE SEPARATOR ', ')");
     }, 'cliente_nombre')
-    ->where('user_id', auth()->id())
-        ->where('estatus', 'RECHAZADO')
+    ->where(function ($query) use ($vendedorNotificacionesId) {
+        $query->where('user_id', auth()->id());
+
+        if ($vendedorNotificacionesId) {
+            $query->orWhere('seller_id', $vendedorNotificacionesId);
+        }
+    })
+        ->whereRaw('UPPER(TRIM(COALESCE(estatus, ""))) = "RECHAZADO"')
         ->where('updated_at', '>=', now()->subDays(7))
-        ->whereNotNull('observaciones')
-        ->where('observaciones', '!=', '')
         // No mostrar la alerta cuando cada pedido de este pago rechazado
         // ya fue cubierto por un pago posterior aprobado del mismo vendedor.
         /*
@@ -620,106 +628,414 @@
 <!-- VENDEDORES -->
   @php($pending_commission = (new \App\Models\ComisionVendedor)->getPendingCommissions())
   @php($orders = (new \App\Models\Pedido)->getMyLastOrders(6))
+  <style>
+    .seller-dashboard-panel {
+      border: 1px solid #e3eaf1;
+      border-radius: 14px;
+      box-shadow: 0 5px 16px rgba(24, 45, 70, .07);
+      transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    }
+
+    .seller-dashboard-panel:hover {
+      transform: translateY(-4px);
+      border-color: #c6d5e5;
+      box-shadow: 0 13px 28px rgba(24, 45, 70, .14);
+    }
+
+    .seller-options-panel .btn-primary-seller {
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+
+    .seller-options-panel .btn-primary-seller:hover,
+    .seller-options-panel .btn-primary-seller:focus {
+      transform: translateX(3px);
+      box-shadow: 0 4px 10px rgba(24, 45, 70, .12);
+    }
+
+    .seller-overdue-order {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: .75rem;
+      padding: .8rem;
+      border: 1px solid #f1dfb8;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, .86);
+    }
+
+    .seller-overdue-order + .seller-overdue-order {
+      margin-top: .65rem;
+    }
+
+    .seller-overdue-order > div:first-child {
+      min-width: 0;
+    }
+
+    .seller-overdue-order-title {
+      margin: 0;
+      color: #5b4420;
+      font-size: .9rem;
+      font-weight: 700;
+    }
+
+    .seller-overdue-order-meta {
+      display: flex;
+      gap: .4rem .8rem;
+      flex-wrap: wrap;
+      margin-top: .35rem;
+      color: #74684f;
+      font-size: .76rem;
+    }
+
+    .seller-overdue-days {
+      flex: 0 0 auto;
+      padding: .3rem .55rem;
+      border-radius: 20px;
+      background: #fde7e3;
+      color: #a13e32;
+      font-size: .72rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .seller-monthly-stats {
+      overflow: hidden;
+      border: 1px solid #dfe8ef;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f8fbff 0%, #fff 75%);
+      box-shadow: 0 8px 22px rgba(27, 45, 54, .07);
+    }
+
+    .seller-monthly-stat {
+      height: 100%;
+      padding: 1rem;
+      border: 1px solid #e4ebf2;
+      border-radius: 11px;
+      background: #fff;
+    }
+
+    .seller-monthly-stat-label {
+      color: #718096;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .seller-monthly-stat-value {
+      display: block;
+      margin-top: .3rem;
+      color: #23364d;
+      font-size: 1.45rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .seller-monthly-stat-note {
+      display: block;
+      margin-top: .25rem;
+      color: #8793a1;
+      font-size: .75rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .seller-dashboard-panel,
+      .seller-options-panel .btn-primary-seller {
+        transition: none;
+      }
+
+      .seller-dashboard-panel:hover,
+      .seller-options-panel .btn-primary-seller:hover,
+      .seller-options-panel .btn-primary-seller:focus {
+        transform: none;
+      }
+    }
+
+    @media (max-width: 575.98px) {
+      .seller-overdue-order {
+        flex-direction: column;
+      }
+
+      .seller-overdue-days {
+        align-self: flex-start;
+      }
+    }
+  </style>
 
   @if($pagosRechazados->isNotEmpty() || (isset($pedidosVencidos) && count($pedidosVencidos) > 0))
     <style>
-      .apr-alerta { transition: opacity 0.35s ease, transform 0.35s ease; }
+      .seller-notifications {
+        overflow: hidden;
+        border: 1px solid #dfe8e5;
+        border-top: 4px solid #28756c;
+        border-radius: 10px;
+        box-shadow: 0 8px 22px rgba(27, 45, 54, 0.08);
+      }
+
+      .seller-notifications-header {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        padding: 1rem 1.15rem;
+        background: linear-gradient(110deg, #f1f7f5 0%, #fff 72%);
+      }
+
+      .seller-notifications-mark {
+        display: grid;
+        flex: 0 0 38px;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border-radius: 50%;
+        background: #dfefeb;
+        color: #28756c;
+      }
+
+      .seller-notifications-total,
+      .seller-notification-count {
+        padding: 0.35rem 0.65rem;
+        border: 1px solid #dce8e4;
+        border-radius: 20px;
+        background: #fff;
+        color: #52635f;
+        font-size: 0.78rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .seller-notification-category + .seller-notification-category {
+        border-top: 1px solid #e6e9ed;
+      }
+
+      .seller-notification-toggle {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 0.85rem 1.15rem;
+        border: 0;
+        background: transparent;
+        color: #303943;
+        text-align: left;
+        font-weight: 600;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .seller-notification-toggle:hover,
+      .seller-notification-toggle:focus {
+        color: #236a61;
+        background: #f4f8f7;
+        text-decoration: none;
+      }
+
+      .seller-notification-chevron {
+        margin-left: auto;
+        color: #77818b;
+        transition: transform 0.2s ease;
+      }
+
+      .seller-notification-toggle[aria-expanded="true"] .seller-notification-chevron {
+        transform: rotate(180deg);
+      }
+
+      .seller-notification-card {
+        height: 100%;
+        padding: 1rem;
+        border: 1px solid #e6e9ed;
+        border-left: 5px solid #bd4b3b;
+        border-radius: 10px;
+        background: #fbefed;
+        box-shadow: 0 4px 12px rgba(27, 45, 54, 0.06);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+
+      .seller-notification-card.overdue {
+        border-left-color: #d69b16;
+        background: #fff9e8;
+      }
+
+      .seller-notification-card-heading {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        margin-bottom: 0.75rem;
+      }
+
+      .seller-notification-card-heading h6 {
+        flex: 1;
+        margin: 0;
+        font-weight: 700;
+      }
+
+      .seller-notification-card-body {
+        padding: 0.75rem;
+        border-radius: 7px;
+        background: rgba(255, 255, 255, 0.7);
+        overflow-wrap: anywhere;
+      }
+
+      .seller-notification-card-body ul {
+        max-height: 180px;
+        overflow-y: auto;
+      }
+
+      @media (max-width: 575.98px) {
+        .seller-notifications-header {
+          gap: 0.55rem;
+          padding: 0.85rem;
+        }
+
+        .seller-notifications-total {
+          font-size: 0.7rem;
+        }
+      }
     </style>
-    <div id="alertas-vendedor" class="row">
-      @foreach ($pagosRechazados as $pagoRec)
-        <div class="apr-alerta col-12 col-lg-6 mb-3" data-pago-id="{{ $pagoRec->id }}">
-          <div class="d-flex align-items-start h-100 p-0 shadow-sm" style="border-radius: 8px; overflow: hidden; background: #fff;">
-            <div style="width: 6px; flex-shrink: 0; background: linear-gradient(180deg, #e74c3c 0%, #c0392b 100%);"></div>
-            <div class="flex-grow-1 p-3">
-              <div class="d-flex align-items-center mb-2">
-                <div style="background: #fdecea; border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-right: 10px;">
-                  <i class="fas fa-times-circle" style="color: #c0392b; font-size: 1rem;"></i>
-                </div>
-                <div style="flex: 1;">
-                  <div class="font-weight-bold" style="color: #922b21; font-size: 0.92rem; line-height: 1.2;">Pago Rechazado</div>
-                  <div class="text-muted" style="font-size: 0.75rem;">
-                    {{ \Carbon\Carbon::parse($pagoRec->updated_at)->format('d/m/Y H:i') }} &nbsp;·&nbsp;
-                    Cliente: <strong>{{ $pagoRec->cliente_nombre ?: 'No identificado' }}</strong> &nbsp;·&nbsp;
-                    Ref: <strong>{{ $pagoRec->referencia ?? 'N/A' }}</strong> &nbsp;·&nbsp;
-                    ${{ number_format($pagoRec->monto, 2) }}
-                  </div>
-                </div>
-                <button type="button" onclick="cerrarAlertaPago(this)" class="btn btn-sm btn-link text-muted" title="Cerrar">
-                  <i class="fas fa-times"></i>
-                </button>
-              </div>
-              <div style="background: #fdecea; border-radius: 6px; padding: 10px 14px;">
-                <div class="mb-1" style="font-size: 0.72rem; text-transform: uppercase; color: #c0392b; font-weight: 700;">
-                  <i class="far fa-sticky-note mr-1"></i>Observación del administrador
-                </div>
-                <div style="color: #5d2020; font-size: 0.88rem; line-height: 1.5;">{{ $pagoRec->observaciones }}</div>
-              </div>
-            </div>
-          </div>
+    @php($totalNotificacionesVendedor = $pagosRechazados->count() + (isset($pedidosVencidos) ? count($pedidosVencidos) : 0))
+    <section class="seller-notifications card mb-3" aria-labelledby="seller-notifications-title">
+      <div class="seller-notifications-header">
+        <span class="seller-notifications-mark"><i class="fas fa-bell" aria-hidden="true"></i></span>
+        <div class="flex-fill">
+          <h5 class="mb-0" id="seller-notifications-title">Notificaciones</h5>
+          <small class="text-muted">Avisos importantes sobre pedidos y pagos</small>
         </div>
-      @endforeach
-
-      @if(isset($pedidosVencidos) && count($pedidosVencidos) > 0)
-        <div class="col-12 col-lg-6 mb-3">
-          <div id="alerta-pedidos-vencidos" class="alert alert-warning alert-dismissible fade show h-100 mb-0" role="alert" style="background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%); border: none; border-left: 5px solid #f39c12;">
-          <button type="button" class="btn-close" onclick="cerrarAlertaPedidosVencidos()" aria-label="Close"></button>
-          <div class="d-flex align-items-center">
-              <div class="me-3">
-                  <i class="fas fa-exclamation-triangle fa-2x" style="color: #f39c12;"></i>
-              </div>
-              <div>
-                  <h5 class="alert-heading mb-2" style="color: #856404; font-weight: 700;">
-                      <i class="fas fa-clock me-2"></i>¡Tiene Pedidos Vencidos!
-                  </h5>
-                  <p class="mb-2" style="color: #856404;">
-                      Usted tiene <strong>{{ count($pedidosVencidos) }}</strong> pedido(s) que han superado el plazo de crédito establecido.
-                  </p>
-                  <div class="mb-0">
-                      <small class="text-muted">Pedidos afectados:</small>
-                      <ul class="mb-0 mt-2" style="max-height: 120px; overflow-y: auto;">
-                          @foreach($pedidosVencidos as $pedido)
-                              <li class="mb-1" style="color: #856404;">
-                                  <strong>#{{ str_pad($pedido->id, 5, '0', STR_PAD_LEFT) }}</strong> - 
-                                  {{ $pedido->descripcion }} 
-                                  <span class="badge bg-danger text-white ms-2">
-                                      Vencido hace {{ (int) $pedido->dias_vencidos }} días
-                                  </span>
-                              </li>
-                          @endforeach
-                      </ul>
+        <span class="seller-notifications-total"><span data-notification-total>{{ $totalNotificacionesVendedor }}</span> pendientes</span>
+      </div>
+      <div class="card-body p-0" id="sellerNotificationsAccordion">
+        @if($pagosRechazados->isNotEmpty())
+          <div class="seller-notification-category" data-notification-category>
+            <h6 class="mb-0">
+              <button class="seller-notification-toggle collapsed" type="button" data-toggle="collapse"
+                data-target="#sellerRejectedPayments" aria-expanded="false" aria-controls="sellerRejectedPayments">
+                <i class="fas fa-times-circle text-danger mr-2" aria-hidden="true"></i>
+                Pagos rechazados
+                <span class="seller-notification-count ml-2" data-category-count>{{ $pagosRechazados->count() }}</span>
+                <i class="fas fa-chevron-down seller-notification-chevron" aria-hidden="true"></i>
+              </button>
+            </h6>
+            <div id="sellerRejectedPayments" class="collapse" data-parent="#sellerNotificationsAccordion">
+              <div class="row px-3 pt-2 pb-1">
+                @foreach ($pagosRechazados as $pagoRec)
+                  <div class="col-12 col-lg-6 mb-3 seller-notification-item" data-notification-count="1" data-pago-id="{{ $pagoRec->id }}">
+                    <article class="seller-notification-card">
+                      <div class="seller-notification-card-heading">
+                        <i class="fas fa-times-circle text-danger mt-1" aria-hidden="true"></i>
+                        <h6 style="color: #922b21;">Pago rechazado</h6>
+                        <button type="button" class="btn btn-sm btn-link text-muted p-0" data-dismiss-notification title="Cerrar notificación" aria-label="Cerrar notificación">
+                          <i class="fas fa-times" aria-hidden="true"></i>
+                        </button>
+                      </div>
+                      <div class="small text-muted mb-2">
+                        {{ \Carbon\Carbon::parse($pagoRec->updated_at)->format('d/m/Y H:i') }} &middot;
+                        Cliente: <strong>{{ $pagoRec->cliente_nombre ?: 'No identificado' }}</strong> &middot;
+                        Ref: <strong>{{ $pagoRec->referencia ?? 'N/A' }}</strong> &middot;
+                        ${{ number_format($pagoRec->monto, 2) }}
+                      </div>
+                      <div class="seller-notification-card-body">
+                        <div class="small text-uppercase font-weight-bold text-danger mb-1">
+                          <i class="far fa-sticky-note mr-1" aria-hidden="true"></i>Observación del administrador
+                        </div>
+                        <div style="color: #5d2020; font-size: 0.88rem; line-height: 1.5;">{{ $pagoRec->observaciones ?: 'El administrador no agregó una observación.' }}</div>
+                      </div>
+                    </article>
                   </div>
-                  <div class="mt-3">
-                      <a href="{{ route('vendedores.pagos.clientes') }}" class="btn btn-warning btn-sm">
-                          <i class="fas fa-hand-holding-usd me-2"></i>Ir a Gestión de Pagos
-                      </a>
-                      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="cerrarAlertaPedidosVencidos()">
-                          <i class="fas fa-times me-2"></i>Ocultar
-                      </button>
-                  </div>
-              </div>
-          </div>
+                @endforeach
               </div>
             </div>
-            @endif
           </div>
+        @endif
 
-          <script>
-                function cerrarAlertaPago(btn) {
-                var alerta = btn.closest('.apr-alerta');
-                alerta.style.opacity = '0';
-                alerta.style.transform = 'translateX(20px)';
-                setTimeout(function() { alerta.remove(); }, 350);
-              }
-          function cerrarAlertaPedidosVencidos() {
-              var alerta = document.getElementById('alerta-pedidos-vencidos');
-              if (alerta) {
-                  alerta.classList.remove('show');
-                  setTimeout(function() {
-                      alerta.style.display = 'none';
-                  }, 150);
-              }
-          }
-            </script>
+        @if(isset($pedidosVencidos) && count($pedidosVencidos) > 0)
+          <div class="seller-notification-category" data-notification-category>
+            <h6 class="mb-0">
+              <button class="seller-notification-toggle collapsed" type="button" data-toggle="collapse"
+                data-target="#sellerOverdueOrders" aria-expanded="false" aria-controls="sellerOverdueOrders">
+                <i class="fas fa-clock text-warning mr-2" aria-hidden="true"></i>
+                ¡Tiene Pedidos Vencidos!
+                <span class="seller-notification-count ml-2" data-category-count>{{ count($pedidosVencidos) }}</span>
+                <i class="fas fa-chevron-down seller-notification-chevron" aria-hidden="true"></i>
+              </button>
+            </h6>
+            <div id="sellerOverdueOrders" class="collapse" data-parent="#sellerNotificationsAccordion">
+              <div class="row px-3 pt-2 pb-1">
+                <div class="col-12 mb-3 seller-notification-item" data-notification-count="{{ count($pedidosVencidos) }}">
+                  <article class="seller-notification-card overdue">
+                    <div class="seller-notification-card-heading">
+                      <i class="fas fa-exclamation-triangle text-warning mt-1" aria-hidden="true"></i>
+                      <div class="flex-fill">
+                        <h6 class="mb-1" style="color: #856404;">{{ count($pedidosVencidos) }} pedido(s) superaron el plazo de crédito</h6>
+                        <small class="text-muted">Revisa las fechas de vencimiento y coordina el seguimiento de cobro.</small>
+                      </div>
+                      <button type="button" class="btn btn-sm btn-link text-muted p-0" data-dismiss-notification title="Cerrar notificación" aria-label="Cerrar notificación">
+                        <i class="fas fa-times" aria-hidden="true"></i>
+                      </button>
+                    </div>
+                    <div class="seller-notification-card-body">
+                      <div class="seller-overdue-orders">
+                        @foreach($pedidosVencidos as $pedido)
+                          <article class="seller-overdue-order">
+                            <div class="min-w-0">
+                              <h6 class="seller-overdue-order-title">
+                                Pedido #{{ str_pad($pedido->id, 5, '0', STR_PAD_LEFT) }}
+                              </h6>
+                              <div class="text-dark font-weight-bold">{{ $pedido->descripcion ?: 'Cliente sin identificar' }}</div>
+                              <div class="seller-overdue-order-meta">
+                                @if($pedido->rif)
+                                  <span><i class="fas fa-id-card mr-1"></i>{{ $pedido->rif }}</span>
+                                @endif
+                                <span><i class="fas fa-truck mr-1"></i>Despachado: {{ \Carbon\Carbon::parse($pedido->fecha_despacho)->format('d/m/Y') }}</span>
+                                <span><i class="fas fa-calendar-times mr-1"></i>Venció: {{ \Carbon\Carbon::parse($pedido->fecha_vencimiento)->format('d/m/Y') }}</span>
+                              </div>
+                            </div>
+                            <span class="seller-overdue-days">Vencido hace {{ (int) $pedido->dias_vencidos }} días</span>
+                          </article>
+                        @endforeach
+                      </div>
+                    </div>
+                    <div class="mt-3">
+                      <a href="{{ route('vendedores.pagos.clientes') }}" class="btn btn-warning btn-sm">
+                        <i class="fas fa-hand-holding-usd mr-2" aria-hidden="true"></i>Ir a Gestión de Pagos
+                      </a>
+                    </div>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+        @endif
+      </div>
+    </section>
+
+    <script>
+      document.querySelectorAll('[data-dismiss-notification]').forEach(function(button) {
+        button.addEventListener('click', function() {
+          var notification = button.closest('.seller-notification-item');
+          var category = button.closest('[data-notification-category]');
+
+          notification.style.opacity = '0';
+          notification.style.transform = 'translateX(20px)';
+          window.setTimeout(function() {
+            notification.remove();
+            if (!category.querySelector('.seller-notification-item')) {
+              category.remove();
+            } else {
+              var categoryCount = Array.from(category.querySelectorAll('.seller-notification-item'))
+                .reduce(function(total, item) {
+                  return total + (Number(item.getAttribute('data-notification-count')) || 0);
+                }, 0);
+              category.querySelector('[data-category-count]').textContent = categoryCount;
+            }
+
+            var totalCount = Array.from(document.querySelectorAll('#sellerNotificationsAccordion .seller-notification-item'))
+              .reduce(function(total, item) {
+                return total + (Number(item.getAttribute('data-notification-count')) || 0);
+              }, 0);
+            document.querySelector('[data-notification-total]').textContent = totalCount;
+            if (totalCount === 0) {
+              document.querySelector('.seller-notifications').remove();
+            }
+          }, 350);
+        });
+      });
+    </script>
   @endif
 
   @if($pending_commission->count() > 0)
@@ -739,7 +1055,7 @@
   <div class="row">
     
     <div class="col-lg-3 col-md-3 col-sm-12 col-xs-12">
-      <div class="card card-seller">
+      <div class="card card-seller seller-dashboard-panel seller-options-panel">
         <img src="{{ getUserPhoto() }}" class="card-img-top-seller d-none" alt="...">
         <img src="{{ asset('imgs/logos/dacabe.png') }}" class="" alt="...">
         <div class="card-body">
@@ -796,7 +1112,7 @@
           </div>          
         </div>
 
-        <div class="card card-seller">
+        <div class="card card-seller seller-dashboard-panel">
               <div class="card-header border-transparent">
                 <h3 class="card-title"><b><i class="fa fa-shopping-cart"></i> Novedades</b></h3>
 
@@ -870,7 +1186,7 @@
     @else
       <div class="col-xs-12 col-sm-12 col-md-9 co-lg-9">
     @endif
-        <div class="card card-seller">
+        <div class="card card-seller seller-dashboard-panel">
               <div class="card-header border-transparent">
                 <h3 class="card-title"><b><i class="fa fa-edit"></i> Últimos Pedidos</b></h3>
 
@@ -901,9 +1217,9 @@
                         @foreach($orders as $order)
                           <tr style="text-align: left;">
                             @php($styles = ['PENDIENTE'=>'warning', 'APROBADO'=>'success', 'RECHAZADO'=>'danger', 'CARGANDO'=>'warning', 'PAGADO'=>'success', 'EN REVISION'=>'info'])
-                            @php($style = $styles[$order->estatus])
+                            @php($style = $styles[$order->estatus] ?? 'secondary')
                             @php($icons = ['PENDIENTE' => 'eye', 'EN REVISION' => 'money-bill','APROBADO' => 'check', 'RECHAZADO' => 'times','CARGANDO' => 'shopping-cart', 'PAGADO' => 'money-check-alt'])
-                            @php($icon = $icons[$order->estatus])
+                            @php($icon = $icons[$order->estatus] ?? 'file-alt')
                             @php($url = $order->estatus=='CARGANDO' ? 'view-cart': 'view-order/'.$order->id)
                             <td><span class="badge badge-{{$style}}"><i class="fa fa-{{$icon}}"></i> {{$order->estatus}}</span></td>
                             <td><a href="{{url($url)}}">{{formatoFechaDMASimple($order->fecha)}}</a></td>
@@ -919,9 +1235,54 @@
                   @endif
                 </div>
               </div>              
-            </div>   
+            </div>
       </div>
   </div>
+  @if(isset($sellerStats))
+    <section class="seller-monthly-stats mt-4 p-3 p-md-4" aria-labelledby="seller-monthly-stats-title">
+      <div class="d-flex align-items-center justify-content-between flex-wrap mb-3">
+        <div>
+          <h5 class="mb-1 font-weight-bold text-dark" id="seller-monthly-stats-title">
+            <i class="fas fa-chart-line text-primary mr-2" aria-hidden="true"></i>Resumen del mes
+          </h5>
+          <small class="text-muted">{{ now()->translatedFormat('F Y') }}</small>
+        </div>
+        <a href="{{ route('vendedor.pedidos.historial') }}" class="btn btn-sm btn-outline-primary mt-2 mt-md-0">
+          Ver historial <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i>
+        </a>
+      </div>
+      <div class="row">
+        <div class="col-6 col-lg-3 mb-2">
+          <div class="seller-monthly-stat">
+            <span class="seller-monthly-stat-label">Pedidos del mes</span>
+            <strong class="seller-monthly-stat-value">{{ number_format($sellerStats['orders_count'], 0, ',', '.') }}</strong>
+            <small class="seller-monthly-stat-note">Pedidos registrados</small>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3 mb-2">
+          <div class="seller-monthly-stat">
+            <span class="seller-monthly-stat-label">Aprobados</span>
+            <strong class="seller-monthly-stat-value">{{ number_format($sellerStats['approved_count'], 0, ',', '.') }}</strong>
+            <small class="seller-monthly-stat-note">Aprobados o pagados</small>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3 mb-2">
+          <div class="seller-monthly-stat">
+            <span class="seller-monthly-stat-label">Por gestionar</span>
+            <strong class="seller-monthly-stat-value">{{ number_format($sellerStats['pending_count'], 0, ',', '.') }}</strong>
+            <small class="seller-monthly-stat-note">Pendientes o en revisión</small>
+          </div>
+        </div>
+        <div class="col-6 col-lg-3 mb-2">
+          <div class="seller-monthly-stat">
+            <span class="seller-monthly-stat-label">Monto aprobado</span>
+            <strong class="seller-monthly-stat-value">Ref {{ number_format($sellerStats['approved_amount'], 2, ',', '.') }}</strong>
+            <small class="seller-monthly-stat-note">Total de pedidos aprobados</small>
+          </div>
+        </div>
+      </div>
+    </section>
+  @endif
 </div>
 
 

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Vendedor;
 use App\Http\Controllers\Controller;
 use App\Models\InvenFoto;
 use App\Models\Vendedor;
+use App\Services\ListaPreciosPricing;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ class ListaPreciosController extends Controller
     {
         [$depositos, $depositoSeleccionado] = $this->resolveDepositos($request);
         $recargo = $this->getRecargoVendedor();
-        $pricing = $this->getPricingContext($recargo);
+        $pricing = app(ListaPreciosPricing::class)->getPricingContext($recargo);
         $query = $this->buildQuery($request, $depositoSeleccionado, $pricing);
         $productos = $query->paginate(24)->appends($request->query());
         $this->attachPhotos(collect($productos->items()));
@@ -31,7 +32,7 @@ class ListaPreciosController extends Controller
     {
         [$depositos, $depositoSeleccionado] = $this->resolveDepositos($request);
         $recargo = $this->getRecargoVendedor();
-        $pricing = $this->getPricingContext($recargo);
+        $pricing = app(ListaPreciosPricing::class)->getPricingContext($recargo);
         $productos = $this->buildQuery($request, $depositoSeleccionado, $pricing)->get();
         $this->attachPhotos($productos);
 
@@ -70,22 +71,9 @@ class ListaPreciosController extends Controller
 
     private function buildQuery(Request $request, string $cdepos, array $pricing)
     {
-        $recargo = $pricing['recargo'];
-        $grupoNacional = $pricing['grupo_nacional'];
-        $precioDivisaBase = $recargo > 0
-            ? '(CASE WHEN COALESCE(i.BASE3, 0) > 0 THEN i.BASE3 ELSE i.BASE1 + (i.BASE1 * ' . $recargo . ' / 100) END)'
-            : 'i.BASE1';
-        $precioBsBase = $recargo > 0
-            ? '(CASE WHEN COALESCE(i.BASE4, 0) > 0 THEN i.BASE4 ELSE i.BASE2 + (i.BASE2 * ' . $recargo . ' / 100) END)'
-            : 'i.BASE2';
-        if ($grupoNacional) {
-            $grupoNacionalSql = addslashes($grupoNacional);
-            $precioDivisaBase = "(CASE WHEN i.CGRUPO = '" . $grupoNacionalSql . "' THEN i.BASE1 ELSE " . $precioDivisaBase . ' END)';
-            $precioBsBase = "(CASE WHEN i.CGRUPO = '" . $grupoNacionalSql . "' THEN i.BASE2 ELSE " . $precioBsBase . ' END)';
-        }
-        $factorIva = '(1 + (CASE WHEN COALESCE(i.IMPUEST, 0) > 0 THEN i.IMPUEST ELSE 0 END / 100))';
-        $precioRef1Expression = '(' . $precioDivisaBase . ' * ' . $factorIva . ')';
-        $precioRef2Expression = '(' . $precioBsBase . ' * ' . $factorIva . ')';
+        $priceExpressions = app(ListaPreciosPricing::class)->getPriceExpressions($pricing);
+        $precioRef1Expression = $priceExpressions['precio_ref1'];
+        $precioRef2Expression = $priceExpressions['precio_ref2'];
         $stockExpression = 'SUM(ad.EUNIDAD - COALESCE(ad.RESERVA, 0))';
 
         $query = DB::connection('company')->table('INVEN as i')
@@ -173,15 +161,4 @@ class ListaPreciosController extends Controller
         return (float) (optional(Vendedor::where('email', auth()->user()->email)->first())->recargo ?? 0);
     }
 
-    private function getPricingContext(float $recargo): array
-    {
-        $grupoNacional = DB::connection('company')->table('GRUPO')
-            ->where('DGRUPO', 'like', '%NACIONAL%')
-            ->value('CGRUPO');
-
-        return [
-            'recargo' => $recargo,
-            'grupo_nacional' => $grupoNacional,
-        ];
-    }
 }

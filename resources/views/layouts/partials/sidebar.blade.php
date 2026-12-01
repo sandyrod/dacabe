@@ -73,6 +73,16 @@
                         </li>
                     @endability
 
+                    @if (auth()->user()->canGeneratePriceLists())
+                        <li class="nav-item">
+                            <a href="{{ route('admin.lista-precios.index') }}"
+                                class="nav-link {{ request()->routeIs('admin.lista-precios.*') ? 'active' : '' }}">
+                                <i class="nav-icon fas fa-tags"></i>
+                                <p>Generar Lista de Precios</p>
+                            </a>
+                        </li>
+                    @endif
+
                     @if (auth()->user()->isAdministrator() || auth()->user()->isAdministrativerUser())
                         <li class="nav-item has-treeview">
                             <a href="#" class="nav-link">

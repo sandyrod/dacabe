@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="{{ asset('theme/dist/css/adminlte.min.css') }}">
     <link rel="stylesheet" href="{{ asset('css/fontawesome-free/css/all.min.css') }}">
     <link href="{{ asset('css/style.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/admin-global-search.css') }}" rel="stylesheet">
 
     <!-- Ionicons -->
     <link rel="stylesheet" href="https://code.ionicframework.com/ionicons/2.0.1/css/ionicons.min.css">
@@ -74,6 +75,23 @@
 
             @include('layouts.partials.content_header')
 
+            @if ($errors->has('impersonation'))
+                <div class="container-fluid pt-3">
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                        <div class="d-flex align-items-start">
+                            <i class="fas fa-exclamation-circle fa-lg mr-3 mt-1" aria-hidden="true"></i>
+                            <div>
+                                <strong>No fue posible impersonar al vendedor</strong>
+                                <div>{{ $errors->first('impersonation') }}</div>
+                            </div>
+                        </div>
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                </div>
+            @endif
+
             @yield('content')
 
         </div>
@@ -130,6 +148,7 @@
     <script src="{{ asset('theme/plugins/toastr/toastr.min.js') }}"></script>
 
     <script src="{{ asset('js/functions.js') }}"></script>
+    <script src="{{ asset('js/admin-global-search.js') }}"></script>
 
     <script type="text/javascript">
         $(function() {

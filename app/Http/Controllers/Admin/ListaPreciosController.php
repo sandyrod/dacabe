@@ -63,6 +63,7 @@ class ListaPreciosController extends Controller
             'cgrupo' => ['nullable', 'array'],
             'cgrupo.*' => ['string', 'max:30', Rule::exists('company.GRUPO', 'CGRUPO')],
             'precios' => ['required', Rule::in(['ref1', 'ref2', 'ambos'])],
+            'existencia' => ['nullable', Rule::in(['todos', 'con_existencia', 'sin_existencia'])],
         ]);
 
         $vendedor = Vendedor::findOrFail($validated['vendedor_id']);
@@ -79,7 +80,8 @@ class ListaPreciosController extends Controller
         $recargo = (float) ($vendedor->recargo ?? 0);
         $pricing = app(ListaPreciosPricing::class)->getPricingContext($recargo);
         $priceExpressions = app(ListaPreciosPricing::class)->getPriceExpressions($pricing);
-        $stockExpression = 'SUM(ad.EUNIDAD - COALESCE(ad.RESERVA, 0))';
+        $stockExpression = 'COALESCE(SUM(ad.EUNIDAD - COALESCE(ad.RESERVA, 0)), 0)';
+        $filtroExistencia = $validated['existencia'] ?? 'todos';
 
         $productosQuery = DB::connection('company')->table('INVEN as i')
             ->join('ARTDEPOS as ad', function ($join) use ($depositos) {
@@ -119,6 +121,11 @@ class ListaPreciosController extends Controller
         if (!empty($validated['cgrupo'])) {
             $productosQuery->whereIn('i.CGRUPO', $validated['cgrupo']);
         }
+        if ($filtroExistencia === 'con_existencia') {
+            $productosQuery->havingRaw($stockExpression . ' > 0');
+        } elseif ($filtroExistencia === 'sin_existencia') {
+            $productosQuery->havingRaw($stockExpression . ' <= 0');
+        }
 
         $productos = $productosQuery->orderBy('i.DESCR')->get();
         $sinFoto = $productos->filter(function ($producto) {
@@ -144,6 +151,9 @@ class ListaPreciosController extends Controller
             'categoria' => !empty($validated['cgrupo'])
                 ? OrderGrupo::whereIn('CGRUPO', $validated['cgrupo'])->pluck('DGRUPO')->implode(', ')
                 : null,
+            'existencia' => $filtroExistencia === 'con_existencia'
+                ? 'Con existencia'
+                : ($filtroExistencia === 'sin_existencia' ? 'Sin existencia' : null),
         ];
 
         return Pdf::loadView('admin.lista_precios.pdf', compact(

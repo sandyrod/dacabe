@@ -8,7 +8,7 @@
         body { color:#17324d; font-family:DejaVu Sans,sans-serif; font-size:9px; }
         .header { border-bottom:3px solid #087e8b; padding-bottom:10px; margin-bottom:12px; }
         .header-table, .product-card-table { width:100%; border-collapse:collapse; }
-        .logo { max-width:180px; max-height:84px; }
+        .logo { max-width:240px; max-height:115px; }
         h1 { font-size:19px; margin:0 0 5px; }
         .company { color:#536878; font-size:9px; }
         .details { color:#536878; font-size:8px; line-height:1.55; }
@@ -41,19 +41,19 @@
     <div class="header">
         <table class="header-table">
             <tr>
-                <td style="width:28%">
+                <td style="width:45%">
                     @if($logoPath)
                         <img class="logo" src="{{ $logoPath }}" alt="Logo Dacabe">
                     @else
                         <strong style="color:#087e8b;font-size:16px">DACABE</strong>
                     @endif
                 </td>
-                <td style="width:44%;text-align:center">
+                <td style="width:35%;text-align:center">
                     <h1>LISTA DE PRECIOS</h1>
                     <div class="company"><strong>{{ optional($company)->name ?: 'Dacabe' }}</strong></div>
                     <div class="company">0412 6202945</div>
                 </td>
-                <td style="width:28%;text-align:right">
+                <td style="width:20%;text-align:right">
                     <strong>{{ now()->format('d/m/Y') }}</strong><br>
                     @if($zona)<br><span class="details">Zona: {{ $zona->nombre }}</span>@endif
                 </td>
@@ -61,12 +61,16 @@
         </table>
     </div>
 
-    @if($filtros['buscar'] || $filtros['categoria'])
+    @if($filtros['buscar'] || $filtros['categoria'] || $filtros['existencia'])
         <div class="filters">
             <strong>Filtros:</strong>
             @if($filtros['buscar']) Producto: {{ $filtros['buscar'] }}@endif
             @if($filtros['buscar'] && $filtros['categoria']) · @endif
             @if($filtros['categoria']) Categorías: {{ $filtros['categoria'] }}@endif
+            @if($filtros['existencia'])
+                @if($filtros['buscar'] || $filtros['categoria']) · @endif
+                Existencia: {{ $filtros['existencia'] }}
+            @endif
         </div>
     @endif
 

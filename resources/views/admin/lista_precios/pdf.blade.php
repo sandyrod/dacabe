@@ -5,33 +5,34 @@
     <title>Lista de Precios</title>
     <style>
         @page { margin:22px 24px 42px; }
-        body { color:#17324d; font-family:DejaVu Sans,sans-serif; font-size:9px; }
-        .header { border-bottom:3px solid #087e8b; padding-bottom:10px; margin-bottom:12px; }
+        body { color:#713300; font-family:DejaVu Sans,sans-serif; font-size:9px; }
+        .header { border-bottom:3px solid #713300; padding-bottom:10px; margin-bottom:12px; }
         .header-table, .product-card-table { width:100%; border-collapse:collapse; }
         .logo { max-width:240px; max-height:115px; }
         h1 { font-size:19px; margin:0 0 5px; }
-        .company { color:#536878; font-size:9px; }
-        .details { color:#536878; font-size:8px; line-height:1.55; }
-        .filters { background:#eef6f6; border:1px solid #d6e5e5; color:#536878; padding:7px 9px; margin-bottom:8px; }
-        .product-grid { width:100%; border-collapse:separate; border-spacing:7px 8px; table-layout:fixed; }
-        .product-cell { width:33.333%; vertical-align:top; padding:0; }
-        .product-card { border:1px solid #d8e2e8; border-top:3px solid #087e8b; background:#fff; page-break-inside:avoid; }
+        .company { color:#514943; font-size:9px; }
+        .details { color:#514943; font-size:8px; line-height:1.55; }
+        .filters { background:#fff3df; border:1px solid #713300; color:#514943; padding:7px 9px; margin-bottom:8px; }
+        .product-grid { width:100%; border-collapse:separate; border-spacing:8px 10px; table-layout:fixed; }
+        .product-cell { width:50%; vertical-align:top; padding:0; }
+        .product-card { border:1px solid #713300; border-top:4px solid #713300; background:#fff; page-break-inside:avoid; }
         .product-card-table td { vertical-align:top; }
-        .photo-cell { height:132px; padding:9px 6px; text-align:center; vertical-align:middle !important; background:#fff; border-bottom:1px solid #e3eaed; }
-        .product-photo { width:auto; height:auto; max-width:132px; max-height:116px; }
-        .no-photo { width:132px; height:116px; line-height:116px; margin:0 auto; background:#fff; border:1px dashed #d8e2e8; color:#71818c; text-align:center; font-size:8px; }
-        .product-info { padding:8px 8px 7px; background:#eef6f6; }
-        .code { color:#087e8b; font-size:8px; font-weight:bold; }
-        .description { color:#17324d; font-size:9px; font-weight:bold; line-height:1.3; padding:3px 0 4px; text-align:center; }
-        .group { color:#71818c; font-size:7px; padding-bottom:4px; text-align:center; }
+        .photo-cell { height:248px; padding:10px 8px; text-align:center; vertical-align:middle !important; background:#fff; border-bottom:2px solid #713300; }
+        .product-photo { width:auto; height:auto; max-width:100%; max-height:230px; }
+        .no-photo { width:210px; height:210px; line-height:210px; margin:0 auto; background:#fffaf2; border:1px dashed #713300; color:#71675d; text-align:center; font-size:10px; }
+        .product-info { padding:10px 10px 9px; background:#fff3df; }
+        .code { color:#8c3f00; font-size:9px; font-weight:bold; }
+        .description { color:#713300; font-size:14px; font-weight:bold; line-height:1.2; padding:6px 0; text-align:center; }
+        .group { color:#71675d; font-size:9px; padding-bottom:6px; text-align:center; }
         .prices { width:100%; border-collapse:separate; border-spacing:2px 0; }
-        .prices td { background:#fff; border:1px solid #d6e5e5; padding:4px 3px; }
-        .price-label { color:#536878; font-size:6px; }
-        .price-value { color:#17324d; font-size:8px; font-weight:bold; white-space:nowrap; }
-        .stock { border-top:1px solid #e3eaed; color:#536878; font-size:7px; margin-top:4px; padding-top:4px; }
-        .footer { border-top:1px solid #d6e5e5; color:#71818c; font-size:7px; margin-top:10px; padding-top:7px; text-align:center; }
-        .tax-notice { position:fixed; bottom:-30px; left:0; right:0; border-top:1px solid #d6e5e5; color:#087e8b; font-size:9px; font-weight:bold; padding-top:6px; text-align:center; }
-        .empty { color:#71818c; padding:30px; text-align:center; }
+        .prices td { background:#fffdfa; border:1px solid #8c3f00; padding:8px 5px; }
+        .price-label { color:#8c3f00; font-size:8px; font-weight:bold; }
+        .price-value { color:#713300; font-size:20px; font-weight:bold; white-space:nowrap; }
+        .stock { border-top:1px solid #713300; color:#514943; font-size:11px; margin-top:7px; padding-top:6px; }
+        .stock strong { color:#8c3f00; font-size:13px; }
+        .footer { border-top:1px solid #713300; color:#71675d; font-size:7px; margin-top:10px; padding-top:7px; text-align:center; }
+        .tax-notice { position:fixed; bottom:-30px; left:0; right:0; border-top:1px solid #713300; color:#8c3f00; font-size:9px; font-weight:bold; padding-top:6px; text-align:center; }
+        .empty { color:#71675d; padding:30px; text-align:center; }
     </style>
 </head>
 <body>
@@ -47,7 +48,7 @@
                     @if($logoPath)
                         <img class="logo" src="{{ $logoPath }}" alt="Logo Dacabe">
                     @else
-                        <strong style="color:#087e8b;font-size:16px">DACABE</strong>
+                        <strong style="color:#713300;font-size:16px">DACABE</strong>
                     @endif
                 </td>
                 <td style="width:35%;text-align:center">
@@ -79,7 +80,7 @@
     @if($productos->isNotEmpty())
         <table class="product-grid">
             <tbody>
-                @foreach($productos->chunk(3) as $fila)
+                @foreach($productos->chunk(2) as $fila)
                     <tr>
                         @foreach($fila as $producto)
                             @php
@@ -128,7 +129,7 @@
                                 </div>
                             </td>
                         @endforeach
-                        @for($columnaVacia = $fila->count(); $columnaVacia < 3; $columnaVacia++)
+                        @for($columnaVacia = $fila->count(); $columnaVacia < 2; $columnaVacia++)
                             <td class="product-cell"></td>
                         @endfor
                     </tr>

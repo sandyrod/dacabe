@@ -81,6 +81,7 @@ class ListaPreciosController extends Controller
         $pricing = app(ListaPreciosPricing::class)->getPricingContext($recargo);
         $priceExpressions = app(ListaPreciosPricing::class)->getPriceExpressions($pricing, false);
         $stockExpression = 'COALESCE(SUM(ad.EUNIDAD - COALESCE(ad.RESERVA, 0)), 0)';
+        $stockFilterExpression = 'ROUND(' . $stockExpression . ', 0)';
         $filtroExistencia = $validated['existencia'] ?? 'todos';
 
         $productosQuery = DB::connection('company')->table('INVEN as i')
@@ -122,9 +123,9 @@ class ListaPreciosController extends Controller
             $productosQuery->whereIn('i.CGRUPO', $validated['cgrupo']);
         }
         if ($filtroExistencia === 'con_existencia') {
-            $productosQuery->havingRaw($stockExpression . ' > 0');
+            $productosQuery->havingRaw($stockFilterExpression . ' > 0');
         } elseif ($filtroExistencia === 'sin_existencia') {
-            $productosQuery->havingRaw($stockExpression . ' <= 0');
+            $productosQuery->havingRaw($stockFilterExpression . ' <= 0');
         }
 
         $productos = $productosQuery->orderBy('i.DESCR')->get();

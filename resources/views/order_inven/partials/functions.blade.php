@@ -1010,18 +1010,17 @@
             let delete_record = (id) => {
                 Swal.fire({
                     title: "Atención",
-                    text: "Confirme que desea eliminar este registro.",
-                    type: "warning",
+                    text: "La eliminación es permanente. El producto dejará de mostrarse en los catálogos y listas. ¿Desea continuar?",
+                    icon: "warning",
                     showCancelButton: true,
                     confirmButtonColor: '#D62E21',
                     confirmButtonText: 'Si, Eliminar!',
                     cancelButtonText: "Cancelar",
-                    closeOnConfirm: false,
-                    showLoaderOnConfirm: true,
-                }, function() {
-                    let url = URL + '/' + id;
-                    send_request_method(url, 'delete', id);
-
+                }).then(function(result) {
+                    if (result.value) {
+                        let url = URL + '/' + id;
+                        send_request_method(url, 'delete', id);
+                    }
                 });
             };
 

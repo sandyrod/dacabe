@@ -73,21 +73,12 @@ trait OrderInvenTrait
     {
         $buttons = [];
         if (hasOrderPermission()) {
-            /*
-            $buttons[] = [
-                'style' => 'primary btn-sm',
-                'name' => 'edit',
-                'hint' => 'Editar',
-                'icon' => 'edit',
-            ];
-
             $buttons[] = [
                 'style' => 'danger btn-sm',
                 'name' => 'delete',
                 'hint' => 'Eliminar',
                 'icon' => 'trash',
             ];
-            */
             $buttons[] = [
                 'style' => 'outline-primary btn-sm',
                 'name' => 'photos',

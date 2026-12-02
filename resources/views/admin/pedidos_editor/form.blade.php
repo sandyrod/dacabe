@@ -355,6 +355,13 @@
                         <label>Observaciones</label>
                         <input type="text" class="form-control" name="observations" id="observations" value="{{ old('observations', $pedido->observations ?? '') }}">
                     </div>
+                    @if($pedido)
+                        <div class="form-group col-md-3">
+                            <label>Número de factura</label>
+                            <input type="text" class="form-control" name="numero_factura" id="numero_factura" maxlength="255" value="{{ old('numero_factura', $numeroFactura ?? '') }}">
+                            <small class="form-text text-muted">Si lo dejas vacío, se conserva el número actual.</small>
+                        </div>
+                    @endif
                 </div>
             </form>
         </div>

@@ -1852,6 +1852,16 @@
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-bell text-warning"></i> Clientes Inactivos <span class="badge badge-warning ml-2">Nuevo</span>
                                         </a>
+                                        @if (Auth::user()->isAdministrator() || Auth::user()->hasRole('admin_pedidos'))
+                                            <a href="{{ route('admin.reportes.clientes.multivendedor') }}"
+                                                class="list-group-item list-group-item-action">
+                                                <i class="fas fa-user-friends text-warning"></i> Clientes con varios vendedores
+                                            </a>
+                                            <a href="{{ route('admin.reportes.clientes.por-vendedor') }}"
+                                                class="list-group-item list-group-item-action">
+                                                <i class="fas fa-user-tag text-primary"></i> Clientes por vendedor
+                                            </a>
+                                        @endif
                                         <a href="{{ route('admin.reportes.vendedores.analisis') }}"
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-bullseye text-info"></i> Analisis de Vendedores <span class="badge badge-info ml-2">Nuevo</span>

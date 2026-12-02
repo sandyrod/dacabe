@@ -1068,6 +1068,9 @@
           <a href="{{ route('vendedores.pagos.clientes') }}" class="btn btn-outline-success btn-block btn-primary-seller">
             <i class="fas fa-money-bill-wave"></i> Registrar Pagos
           </a>
+          <a href="{{ route('vendedor.clientes.index') }}" class="btn btn-outline-primary btn-block btn-primary-seller">
+            <i class="fas fa-address-book"></i> Mis Clientes
+          </a>
           <a href="{{ route('vendedor.lista-precios.index') }}" class="btn btn-outline-info btn-block btn-primary-seller">
             <i class="fas fa-tags"></i> Lista de Precios
           </a>

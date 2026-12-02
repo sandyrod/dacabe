@@ -32,6 +32,7 @@ Route::get('vendedor/lista-precios', [App\Http\Controllers\Vendedor\ListaPrecios
     Route::get('vendedor/lista-precios/pdf', [App\Http\Controllers\Vendedor\ListaPreciosController::class, 'pdf'])->name('vendedor.lista-precios.pdf');
 Route::get('admin/lista-precios', 'Admin\ListaPreciosController@index')->name('admin.lista-precios.index');
 Route::get('admin/lista-precios/pdf', 'Admin\ListaPreciosController@pdf')->name('admin.lista-precios.pdf');
+Route::get('vendedor/clientes', 'App\Http\Controllers\Vendedor\MisClientesController@index')->name('vendedor.clientes.index');
 Route::get('vendedor/{codigo_vendedor?}', 'LandingController@vendedor');
 Route::get('catalogo', 'LandingController@catalogoFull');
 Route::get('lista-productos', 'LandingController@catalogoFullRecargo');
@@ -492,6 +493,8 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'role:admin|admin_pe
     Route::get('reportes/clientes-inactivos', 'Admin\ReporteClientesInactivosController@index')->name('admin.reportes.clientes.inactivos');
     Route::get('reportes/analisis-vendedores', 'Admin\ReporteAnalisisVendedoresController@index')->name('admin.reportes.vendedores.analisis');
     Route::post('reportes/analisis-vendedores/meta', 'Admin\ReporteAnalisisVendedoresController@guardarMetaPeriodo')->name('admin.reportes.vendedores.analisis.meta.guardar');
+    Route::get('reportes/clientes-multivendedor', 'Admin\ReporteClientesVendedorController@multivendedor')->name('admin.reportes.clientes.multivendedor');
+    Route::get('reportes/clientes-por-vendedor', 'Admin\ReporteClientesVendedorController@porVendedor')->name('admin.reportes.clientes.por-vendedor');
     Route::get('reportes/vendedor-360', 'Admin\ReporteVendedor360Controller@index')->name('admin.reportes.vendedor.360');
     Route::get('reportes/vendedor-360/export/excel', 'Admin\ReporteVendedor360Controller@exportExcel')->name('admin.reportes.vendedor.360.export.excel');
     Route::get('reportes/vendedor-360/export/pdf', 'Admin\ReporteVendedor360Controller@exportPdf')->name('admin.reportes.vendedor.360.export.pdf');

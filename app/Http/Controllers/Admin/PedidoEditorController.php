@@ -149,6 +149,7 @@ class PedidoEditorController extends Controller
             'clientes' => $clientes,
             'depositoNombrePedido' => $depositoNombrePedido,
             'vendedorEditId' => optional($vendedor)->id,
+            'numeroFactura' => optional($pedidoModel->pedido_factura)->factura,
         ]);
     }
 
@@ -165,6 +166,7 @@ class PedidoEditorController extends Controller
             'email' => 'nullable|string|max:120',
             'conditions' => 'nullable|string|max:255',
             'observations' => 'nullable|string|max:255',
+            'numero_factura' => 'nullable|string|max:255',
             'factura' => 'required|in:SI,NO',
             'porc_retencion' => 'nullable|numeric|min:0|max:100',
             'cliageret' => 'nullable|integer',
@@ -203,6 +205,13 @@ class PedidoEditorController extends Controller
         $pedidoModel->fecha_despacho = $data['fecha_despacho'] ?? null;
         $pedidoModel->estatus = $data['estatus'] ?? 'PENDIENTE';
         $pedidoModel->save();
+
+        $numeroFactura = trim((string) ($data['numero_factura'] ?? ''));
+        if ($numeroFactura !== '') {
+            $pedidoFactura = $pedidoModel->pedido_factura()->firstOrNew();
+            $pedidoFactura->factura = $numeroFactura;
+            $pedidoFactura->save();
+        }
 
         (new Pedido)->updateTotals($pedidoModel->id);
 

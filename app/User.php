@@ -171,12 +171,9 @@ class User extends Authenticatable
 
     public function canGeneratePriceLists()
     {
-        return !$this->realHasRole('vendedor')
-            && (
-                $this->isAdministrator()
-                || $this->isAdministrativerUser()
-                || $this->canImpersonateSellers()
-            );
+        return $this->isAdministrator()
+            || $this->isAdministrativerUser()
+            || $this->canImpersonateSellers();
     }
 
     public function isAdministrativerUser()

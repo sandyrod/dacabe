@@ -174,6 +174,8 @@
     const clienteFeedback = document.getElementById('cliente-feedback');
     const hiddenItems = document.getElementById('items-hidden');
     const form = document.getElementById('logistica-form');
+    const bultoPosicion = form.querySelector('input[name="bulto_posicion"]');
+    const bultoTotal = form.querySelector('input[name="bulto_total"]');
     const bultoSugerenciasWrapper = document.getElementById('bulto-sugerencias-wrapper');
     const bultoSugerenciasText = document.getElementById('bulto-sugerencias-text');
     const btnAutoBultos = document.getElementById('btn-auto-bultos');
@@ -611,14 +613,27 @@
         setFeedback('Cargando datos del cliente y pedidos aprobados...', 'info');
         pedidosContenedor.innerHTML = '<div class="p-3 text-muted">Cargando pedidos aprobados...</div>';
         let url = `{{ url('admin/logistica/clientes') }}/${encodeURIComponent(rif)}/pedidos`;
+        const query = new URLSearchParams();
         if (cajaId) {
-            url += `?caja_id=${cajaId}`;
+            query.set('caja_id', cajaId);
+        }
+        if (bultoCodigo.value.trim()) {
+            query.set('bulto_codigo', bultoCodigo.value.trim());
+        }
+        if (query.toString()) {
+            url += `?${query.toString()}`;
         }
 
         try {
             const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
             const data = await res.json();
             pedidosData = data.pedidos || [];
+
+            if (data.bulto_continuacion) {
+                bultoCodigo.value = data.bulto_continuacion.codigo;
+                bultoPosicion.value = data.bulto_continuacion.posicion;
+                bultoTotal.value = data.bulto_continuacion.total;
+            }
 
             if (data.cliente) {
                 telefono.value = telefono.value || data.cliente.telefono || '';
@@ -727,6 +742,14 @@
             }
 
             alert(result.message || 'Bultos sugeridos creados correctamente.');
+            if (result.has_remaining) {
+                const params = new URLSearchParams({
+                    cliente_rif: payload.cliente_rif,
+                    bulto_codigo: result.bulto_codigo,
+                });
+                window.location.href = `{{ route('admin.logistica.create') }}?${params.toString()}`;
+                return;
+            }
             window.location.href = `{{ route('admin.logistica.index') }}`;
         } catch (error) {
             alert(error.message || 'No se pudieron crear los bultos sugeridos.');

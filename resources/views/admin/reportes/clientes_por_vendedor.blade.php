@@ -30,7 +30,7 @@
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
             <form method="GET" action="{{ route('admin.reportes.clientes.por-vendedor') }}" class="form-row align-items-end">
-                <div class="col-md-8 form-group mb-md-0">
+                <div class="col-md-5 form-group mb-md-0">
                     <label for="vendedor" class="small text-muted">Vendedor</label>
                     <select id="vendedor" name="vendedor" class="form-control" required>
                         <option value="">Seleccione un vendedor</option>
@@ -41,12 +41,28 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2 form-group mt-2 mt-md-0 mb-md-0">
+                <div class="col-md-3 form-group mt-2 mt-md-0 mb-md-0">
                     <label for="search" class="small text-muted">Buscar cliente</label>
                     <input id="search" name="search" value="{{ request('search') }}" class="form-control" placeholder="Nombre o RIF">
                 </div>
-                <div class="col-md-2 mt-2 mt-md-0">
-                    <button class="btn btn-primary btn-block"><i class="fas fa-search mr-1"></i>Consultar</button>
+                <div class="col-md-2 form-group mt-2 mt-md-0 mb-md-0">
+                    <label for="sort" class="small text-muted">Ordenar por</label>
+                    <select id="sort" name="sort" class="form-control">
+                        <option value="nombre_asc" @selected(($validated['sort'] ?? 'nombre_asc') === 'nombre_asc')>Nombre (A-Z)</option>
+                        <option value="nombre_desc" @selected(($validated['sort'] ?? '') === 'nombre_desc')>Nombre (Z-A)</option>
+                        <option value="pedidos_desc" @selected(($validated['sort'] ?? '') === 'pedidos_desc')>Más pedidos</option>
+                        <option value="ventas_desc" @selected(($validated['sort'] ?? '') === 'ventas_desc')>Más ventas</option>
+                        <option value="ultima_compra_desc" @selected(($validated['sort'] ?? '') === 'ultima_compra_desc')>Última compra (reciente)</option>
+                        <option value="ultima_compra_asc" @selected(($validated['sort'] ?? '') === 'ultima_compra_asc')>Última compra (antigua)</option>
+                    </select>
+                </div>
+                <div class="col-md-2 mt-2 mt-md-0 d-flex">
+                    <button class="btn btn-primary flex-fill mr-1"><i class="fas fa-search mr-1"></i>Consultar</button>
+                    <button class="btn btn-outline-danger flex-fill" type="submit"
+                        formaction="{{ route('admin.reportes.clientes.por-vendedor.pdf') }}" formmethod="GET"
+                        formtarget="_blank" title="Exportar clientes filtrados a PDF">
+                        <i class="fas fa-file-pdf"></i>
+                    </button>
                 </div>
             </form>
         </div>

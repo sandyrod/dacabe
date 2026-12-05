@@ -76,13 +76,16 @@ class LogisticaController extends Controller
         return view('admin.logistica.index', compact('cajas'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
         $clientes = $this->getClientesConPedidosAprobados();
         $choferes = User::select('id', 'name', 'last_name')->orderBy('name')->get();
 
         return view('admin.logistica.create', [
-            'caja' => new LogisticaCaja(),
+            'caja' => new LogisticaCaja([
+                'cliente_rif' => $request->query('cliente_rif'),
+                'bulto_codigo' => $request->query('bulto_codigo'),
+            ]),
             'clientes' => $clientes,
             'choferes' => $choferes,
             'estatusList' => self::ESTATUS,
@@ -97,6 +100,7 @@ class LogisticaController extends Controller
         $pedidos = $this->pedidosDisponiblesPorCliente($rif, $cajaId ? (int) $cajaId : null);
         $cliente = $this->getClienteByRif($rif);
         $ultimaCaja = $this->getUltimaCajaCliente($rif, $cajaId ? (int) $cajaId : null);
+        $bultoCodigo = trim((string) $request->query('bulto_codigo', ''));
 
         return response()->json([
             'success' => true,
@@ -104,6 +108,7 @@ class LogisticaController extends Controller
             'cliente' => $cliente,
             'ultima_caja' => $ultimaCaja,
             'sugerido_bulto_codigo' => $this->buildSuggestedLoteCodigo($rif, optional($cliente)->codcli),
+            'bulto_continuacion' => $this->getLoteContinuacion($rif, $bultoCodigo),
         ]);
     }
 
@@ -226,7 +231,12 @@ class LogisticaController extends Controller
             $existentes = $this->getCajasDelLote($data['cliente_rif'], $bultoCodigo, false);
             $existingCount = $existentes->count();
             $newCount = count($cajasPlan);
-            $finalTotal = $existingCount + $newCount;
+            $position = max((int) $existentes->max('bulto_posicion'), $existingCount) + 1;
+            $finalTotal = max(
+                $existingCount + $newCount,
+                $position + $newCount - 1,
+                (int) $existentes->max('bulto_total')
+            );
 
             if ($existingCount > 0) {
                 foreach ($existentes as $cajaExistente) {
@@ -236,7 +246,6 @@ class LogisticaController extends Controller
                 }
             }
 
-            $position = $existingCount + 1;
             foreach ($cajasPlan as $plan) {
                 $item = [
                     'pedido_id' => $plan['pedido_id'],
@@ -288,11 +297,17 @@ class LogisticaController extends Controller
             }
         });
 
+        $hayItemsPendientes = collect($this->pedidosDisponiblesPorCliente($data['cliente_rif']))
+            ->flatMap(fn ($pedido) => $pedido['items'])
+            ->isNotEmpty();
+
         return response()->json([
             'success' => true,
             'created' => count($created),
             'bulto_codigo' => $bultoCodigo,
-            'message' => 'Se crearon ' . count($created) . ' caja(s) sugeridas para el lote ' . $bultoCodigo . '.',
+            'has_remaining' => $hayItemsPendientes,
+            'message' => 'Se crearon ' . count($created) . ' caja(s) sugeridas para el lote ' . $bultoCodigo . '.'
+                . ($hayItemsPendientes ? ' Puedes completar la carga restante en la siguiente pantalla.' : ''),
         ]);
     }
 
@@ -307,12 +322,40 @@ class LogisticaController extends Controller
         $caja = null;
 
         DB::connection('company')->transaction(function () use ($data, &$caja) {
+            $bultoCodigo = trim((string) ($data['bulto_codigo'] ?? ''));
+            $bultoPosicion = $data['bulto_posicion'] ?? null;
+            $bultoTotal = $data['bulto_total'] ?? null;
+            if ($bultoCodigo !== '') {
+                $cajasDelLote = $this->getCajasDelLote($data['cliente_rif'], $bultoCodigo);
+                $cajasExistentes = $cajasDelLote->count();
+                $ultimaPosicion = (int) $cajasDelLote->max('bulto_posicion');
+
+                if ($cajasExistentes > 0) {
+                    $siguientePosicion = max($ultimaPosicion, $cajasExistentes) + 1;
+                    $bultoPosicion = max((int) ($bultoPosicion ?? 0), $siguientePosicion);
+                    $bultoTotal = max(
+                        $cajasExistentes + 1,
+                        (int) $bultoPosicion,
+                        (int) ($bultoTotal ?? 0),
+                        (int) $cajasDelLote->max('bulto_total')
+                    );
+                    foreach ($cajasDelLote as $cajaExistente) {
+                        $cajaExistente->bulto_total = $bultoTotal;
+                        $cajaExistente->updated_by = Auth::id();
+                        $cajaExistente->save();
+                    }
+                } else {
+                    $bultoPosicion = $bultoPosicion ?: 1;
+                    $bultoTotal = max((int) ($bultoTotal ?? 0), (int) $bultoPosicion, 1);
+                }
+            }
+
             $caja = LogisticaCaja::create([
                 'codigo' => 'PENDIENTE',
                 'public_token' => Str::uuid()->toString(),
-                'bulto_codigo' => $data['bulto_codigo'] ?? null,
-                'bulto_posicion' => $data['bulto_posicion'] ?? null,
-                'bulto_total' => $data['bulto_total'] ?? null,
+                'bulto_codigo' => $bultoCodigo !== '' ? $bultoCodigo : null,
+                'bulto_posicion' => $bultoPosicion,
+                'bulto_total' => $bultoTotal,
                 'peso_kg' => $this->resolvePesoKg($data),
                 'cliente_rif' => $data['cliente_rif'],
                 'cliente_codcli' => $data['cliente_codcli'] ?? null,
@@ -638,6 +681,26 @@ class LogisticaController extends Controller
         }
 
         return $query->get();
+    }
+
+    private function getLoteContinuacion(string $clienteRif, string $bultoCodigo): ?array
+    {
+        if ($bultoCodigo === '' || $this->loteEstaCerrado($clienteRif, $bultoCodigo)) {
+            return null;
+        }
+
+        $cajas = $this->getCajasDelLote($clienteRif, $bultoCodigo);
+        if ($cajas->isEmpty()) {
+            return null;
+        }
+
+        $posicion = max((int) $cajas->max('bulto_posicion'), $cajas->count()) + 1;
+
+        return [
+            'codigo' => $bultoCodigo,
+            'posicion' => $posicion,
+            'total' => max($posicion, (int) $cajas->max('bulto_total')),
+        ];
     }
 
     private function loteEstaCerrado(string $clienteRif, string $bultoCodigo, ?int $excludeCajaId = null): bool

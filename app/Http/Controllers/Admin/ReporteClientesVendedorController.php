@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -77,18 +78,10 @@ class ReporteClientesVendedorController extends Controller
         $validated = $request->validate([
             'vendedor' => 'nullable|email|max:100',
             'search' => 'nullable|string|max:100',
+            'sort' => 'nullable|in:nombre_asc,nombre_desc,pedidos_desc,ventas_desc,ultima_compra_desc,ultima_compra_asc',
         ]);
 
-        $mysqlDb = config('database.connections.mysql.database');
-        $vendedores = DB::connection('company')
-            ->table('vendedores as v')
-            ->leftJoin($mysqlDb . '.users as u', function ($join) {
-                $join->whereRaw('LOWER(TRIM(COALESCE(u.email, ""))) = LOWER(TRIM(COALESCE(v.email, "")))');
-            })
-            ->select('v.email', 'v.codigo')
-            ->selectRaw('COALESCE(NULLIF(TRIM(CONCAT_WS(" ", u.name, u.last_name)), ""), v.email) as nombre')
-            ->orderBy('v.codigo')
-            ->get();
+        $vendedores = $this->getVendedores();
 
         $vendedorSeleccionado = null;
         $clientes = null;
@@ -101,14 +94,7 @@ class ReporteClientesVendedorController extends Controller
 
             if ($vendedorSeleccionado) {
                 $query = $this->clientesPorVendedor($vendedorSeleccionado->email, $vendedorSeleccionado->codigo);
-
-                if (!empty($validated['search'])) {
-                    $search = trim($validated['search']);
-                    $query->where(function ($subQuery) use ($search) {
-                        $subQuery->where('c.NOMBRE', 'like', '%' . $search . '%')
-                            ->orWhere('c.RIF', 'like', '%' . $search . '%');
-                    });
-                }
+                $this->aplicarFiltrosClientes($query, $validated);
 
                 $stats = DB::connection('company')
                     ->query()
@@ -119,7 +105,8 @@ class ReporteClientesVendedorController extends Controller
                     ->selectRaw('COALESCE(SUM(clientes.ventas_usd), 0) as ventas_usd')
                     ->first();
 
-                $clientes = $query->orderBy('c.NOMBRE')->paginate(25)->withQueryString();
+                $this->ordenarClientes($query, $validated['sort'] ?? 'nombre_asc');
+                $clientes = $query->orderBy('c.RIF')->paginate(25)->withQueryString();
             }
         }
 
@@ -127,8 +114,100 @@ class ReporteClientesVendedorController extends Controller
             'vendedores',
             'vendedorSeleccionado',
             'clientes',
-            'stats'
+            'stats',
+            'validated'
         ));
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $this->authorizeAdministrator();
+        $validated = $request->validate([
+            'vendedor' => 'required|email|max:100',
+            'search' => 'nullable|string|max:100',
+            'sort' => 'nullable|in:nombre_asc,nombre_desc,pedidos_desc,ventas_desc,ultima_compra_desc,ultima_compra_asc',
+        ]);
+
+        $vendedores = $this->getVendedores();
+
+        $vendedorSeleccionado = $vendedores->first(function ($vendedor) use ($validated) {
+            return strtolower(trim($vendedor->email)) === strtolower(trim($validated['vendedor']));
+        });
+        abort_if(!$vendedorSeleccionado, 404, 'No se encontró el vendedor seleccionado.');
+
+        $query = $this->clientesPorVendedor($vendedorSeleccionado->email, $vendedorSeleccionado->codigo);
+        $this->aplicarFiltrosClientes($query, $validated);
+        $this->ordenarClientes($query, $validated['sort'] ?? 'nombre_asc');
+        $clientes = $query->orderBy('c.RIF')->get();
+
+        return Pdf::loadView('admin.reportes.clientes_por_vendedor_pdf', [
+            'vendedor' => $vendedorSeleccionado,
+            'clientes' => $clientes,
+            'search' => trim((string) ($validated['search'] ?? '')),
+            'sortLabel' => $this->sortLabel($validated['sort'] ?? 'nombre_asc'),
+        ])->setPaper('letter', 'landscape')
+            ->download('clientes-vendedor-' . now()->format('Ymd-His') . '.pdf');
+    }
+
+    private function aplicarFiltrosClientes($query, array $filters): void
+    {
+        if (!empty($filters['search'])) {
+            $search = trim($filters['search']);
+            $query->where(function ($subQuery) use ($search) {
+                $subQuery->where('c.NOMBRE', 'like', '%' . $search . '%')
+                    ->orWhere('c.RIF', 'like', '%' . $search . '%');
+            });
+        }
+    }
+
+    private function ordenarClientes($query, string $sort): void
+    {
+        switch ($sort) {
+            case 'nombre_desc':
+                $query->orderBy('c.NOMBRE', 'desc');
+                break;
+            case 'pedidos_desc':
+                $query->orderBy('total_pedidos', 'desc')->orderBy('c.NOMBRE');
+                break;
+            case 'ventas_desc':
+                $query->orderBy('ventas_usd', 'desc')->orderBy('c.NOMBRE');
+                break;
+            case 'ultima_compra_desc':
+                $query->orderBy('ultima_compra', 'desc')->orderBy('c.NOMBRE');
+                break;
+            case 'ultima_compra_asc':
+                $query->orderBy('ultima_compra')->orderBy('c.NOMBRE');
+                break;
+            default:
+                $query->orderBy('c.NOMBRE');
+        }
+    }
+
+    private function sortLabel(string $sort): string
+    {
+        return [
+            'nombre_asc' => 'Nombre (A-Z)',
+            'nombre_desc' => 'Nombre (Z-A)',
+            'pedidos_desc' => 'Más pedidos',
+            'ventas_desc' => 'Más ventas',
+            'ultima_compra_desc' => 'Última compra (reciente)',
+            'ultima_compra_asc' => 'Última compra (antigua)',
+        ][$sort] ?? 'Nombre (A-Z)';
+    }
+
+    private function getVendedores()
+    {
+        $mysqlDb = config('database.connections.mysql.database');
+
+        return DB::connection('company')
+            ->table('vendedores as v')
+            ->leftJoin($mysqlDb . '.users as u', function ($join) {
+                $join->whereRaw('LOWER(TRIM(COALESCE(u.email, ""))) = LOWER(TRIM(COALESCE(v.email, "")))');
+            })
+            ->select('v.email', 'v.codigo')
+            ->selectRaw('COALESCE(NULLIF(TRIM(CONCAT_WS(" ", u.name, u.last_name)), ""), v.email) as nombre')
+            ->orderBy('v.codigo')
+            ->get();
     }
 
     private function clientesPorVendedor(string $email, ?string $codigo)

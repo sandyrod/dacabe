@@ -1092,7 +1092,11 @@
                             const ivaRetenido = Math.min(Math.round(ivaOriginal * porcRetencion) / 100, Math.max(saldoIvaBs, 0));
                             const ivaAPagar = Math.max(saldoIvaBs - ivaRetenido, 0);
                             const tieneRetencionPendiente = ivaRetenido > 0.01;
+                            const comprobanteRetencionCargado = !!pedido.comprobante_retencion;
                             const puedeSubirComprobante = !!pedido.puede_subir_comprobante_retencion;
+                            const estadoRetencionHtml = comprobanteRetencionCargado
+                                ? `<div class="mt-1"><span class="badge badge-success"><i class="fas fa-check-circle me-1"></i>Retención cargada</span>${saldoIvaBs > 0.01 ? ' <span class="badge badge-warning">Pendiente de aprobación</span>' : ''}</div>`
+                                : '';
 
                             const totalmentePagado = saldo <= 0.01 && saldoIvaBs <= 0.01;
                             // Cuando saldo_base = 0 pero saldo_iva_bs > 0, el usuario puede registrar pago:
@@ -1179,6 +1183,7 @@
                                                  <span class="iva-detalle-etiqueta">IVA a pagar</span>
                                                  <span class="iva-detalle-importe">${formatBS(ivaAPagar)}</span>
                                              </div>
+                                             ${estadoRetencionHtml}
                                              ${puedeSubirComprobante ? buildRetencionButtonHtml(pedido) : ''}
                                          </div>
                                     </td>

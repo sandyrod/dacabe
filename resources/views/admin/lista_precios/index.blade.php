@@ -140,7 +140,9 @@
                     if (contentType.toLowerCase().includes('application/json')) {
                         const payload = await response.json();
                         const firstError = payload.errors ? Object.values(payload.errors)[0][0] : null;
-                        message = firstError || payload.message || message;
+                        message = firstError || payload.error || payload.message || message;
+                    } else if (contentType.toLowerCase().includes('text/html')) {
+                        message = 'El servidor no pudo generar el PDF (HTTP ' + response.status + '). Revisa los registros de Laravel.';
                     }
                     throw new Error(message);
                 }

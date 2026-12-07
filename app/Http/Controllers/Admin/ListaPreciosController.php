@@ -14,7 +14,9 @@ use App\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class ListaPreciosController extends Controller
 {
@@ -157,15 +159,35 @@ class ListaPreciosController extends Controller
                 : ($filtroExistencia === 'sin_existencia' ? 'Sin existencia' : null),
         ];
 
-        return Pdf::loadView('admin.lista_precios.pdf', compact(
-            'productos',
-            'company',
-            'vendedor',
-            'zona',
-            'tipoPrecios',
-            'filtros'
-        ))->setPaper('letter', 'portrait')
-            ->download('lista-precios-' . now()->format('Y-m-d-His') . '.pdf');
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(300);
+
+        try {
+            return Pdf::loadView('admin.lista_precios.pdf', compact(
+                'productos',
+                'company',
+                'vendedor',
+                'zona',
+                'tipoPrecios',
+                'filtros'
+            ))->setPaper('letter', 'portrait')
+                ->download('lista-precios-' . now()->format('Y-m-d-His') . '.pdf');
+        } catch (Throwable $exception) {
+            Log::error('Error al generar la lista de precios administrativa.', [
+                'message' => $exception->getMessage(),
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+            ]);
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'No fue posible generar el PDF.',
+                    'error' => $exception->getMessage(),
+                ], 500);
+            }
+
+            throw $exception;
+        }
     }
 
     private function authorizeAdministrator(): void

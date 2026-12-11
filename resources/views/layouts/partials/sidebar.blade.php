@@ -227,6 +227,12 @@
                                     </a>
                                 </li>
                                 <li class="nav-item">
+                                    <a href="{{ route('admin.clientes.index') }}" class="nav-link {{ request()->routeIs('admin.clientes.*') ? 'active' : '' }}">
+                                        <i class="far fa-circle nav-icon"></i>
+                                        <p>Gestión de Clientes</p>
+                                    </a>
+                                </li>
+                                <li class="nav-item">
                                     <a href="{{ route('cliente-vendedor.index') }}" class="nav-link">
                                         <i class="far fa-circle nav-icon"></i>
                                         <p>Asociar Clientes-Vendedores</p>

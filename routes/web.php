@@ -512,3 +512,14 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'role:admin|admin_pe
     // Historial de tasas BCV
     Route::get('tasas/historico', 'Admin\PagoController@tasasHistorico')->name('admin.tasas.historico');
 });
+
+// Gestión de clientes
+Route::middleware(['auth', 'role:admin|admin_user|admin_pedidos'])->prefix('admin')->group(function () {
+    Route::get('clientes/exportar', 'Admin\ClienteController@export')->name('admin.clientes.export');
+    Route::resource('clientes', 'Admin\ClienteController')->except(['show'])->names('admin.clientes');
+});
+
+Route::middleware('auth')->prefix('admin/inventario')->name('admin.inventario.')->group(function () {
+    Route::get('ajustes', 'Admin\InventoryAdjustmentController@index')->name('ajustes.index');
+    Route::post('ajustes', 'Admin\InventoryAdjustmentController@store')->name('ajustes.store');
+});

@@ -1602,6 +1602,12 @@
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-exchange-alt"></i> Movimientos de producto
                                         </a>
+                                        @if (Auth::user()->canManageInventoryAdjustments())
+                                            <a href="{{ route('admin.inventario.ajustes.index') }}"
+                                                class="list-group-item list-group-item-action">
+                                                <i class="fas fa-boxes"></i> Ajustes y movimientos de existencias
+                                            </a>
+                                        @endif
                                         <a href="{{ url('inventario-inicial') }}"
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-warehouse"></i> Inventario Inicial
@@ -1797,9 +1803,9 @@
                                         <a href="{{ url('banks') }}" class="list-group-item list-group-item-action">
                                             <i class="fas fa-university"></i> Bancos Clientes
                                         </a>
-                                        <a href="{{ url('order-clients') }}"
+                                        <a href="{{ route('admin.clientes.index') }}"
                                             class="list-group-item list-group-item-action">
-                                            <i class="fas fa-address-book"></i> Clientes
+                                            <i class="fas fa-address-book"></i> Gestión de Clientes
                                         </a>
                                         <a href="{{ url('zonas') }}" class="list-group-item list-group-item-action">
                                             <i class="fas fa-map-marker-alt"></i> Zonas

@@ -188,6 +188,13 @@ class User extends Authenticatable
             || ($this->email === 'dacabe@gmail.com' && $this->realHasRole('admin_pedidos'));
     }
 
+    public function canManageInventoryAdjustments()
+    {
+        return $this->isAdministrator()
+            || $this->isAdministrativerUser()
+            || $this->hasRole('admin_pedidos');
+    }
+
     public function getActiveRole()
     {
         if (session()->has('active_role_id')) {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ClienteVendedor;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
@@ -37,6 +38,27 @@ class ClienteController extends Controller
 
         $rifList = $clientes->getCollection()->pluck('RIF')->filter()->all();
         if ($rifList) {
+            $asociaciones = ClienteVendedor::with('vendedor.user')
+                ->whereIn('rif', $rifList)
+                ->get()
+                ->groupBy(function ($asociacion) {
+                    return strtoupper(trim($asociacion->rif));
+                });
+
+            $clientes->getCollection()->each(function ($cliente) use ($asociaciones) {
+                $rifKey = strtoupper(trim((string) $cliente->RIF));
+                $cliente->vendedores_asociados = collect($asociaciones->get($rifKey, collect()))
+                    ->map(function ($asociacion) {
+                        $usuario = optional(optional($asociacion->vendedor)->user);
+                        $nombre = trim(($usuario->name ?? '') . ' ' . ($usuario->last_name ?? ''));
+
+                        return [
+                            'nombre' => $nombre !== '' ? $nombre : $asociacion->email_vendedor,
+                            'email' => $asociacion->email_vendedor,
+                        ];
+                    });
+            });
+
             $latestPhotoIds = DB::connection('company')->table('pedidos')
                 ->selectRaw('MAX(id)')
                 ->whereIn('rif', $rifList)

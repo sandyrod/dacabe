@@ -46,9 +46,14 @@
                             <small class="text-light">(filtrado)</small>
                         @endif
                     </h5>
-                    <button class="btn btn-sm btn-light" data-toggle="modal" data-target="#modalAgregar">
-                        <i class="fas fa-plus mr-1"></i>Nueva Asociación
-                    </button>
+                    <div class="d-flex align-items-center">
+                        <a href="{{ route('admin.clientes.index') }}" class="btn btn-sm btn-outline-light mr-2">
+                            <i class="fas fa-arrow-left mr-1"></i>Gestión de Clientes
+                        </a>
+                        <button class="btn btn-sm btn-light" data-toggle="modal" data-target="#modalAgregar">
+                            <i class="fas fa-plus mr-1"></i>Nueva Asociación
+                        </button>
+                    </div>
                 </div>
 
                 {{-- Filtros --}}
@@ -165,7 +170,9 @@
                                     <select name="rif" id="rif" class="form-control select2" required>
                                         <option value="">— Seleccione cliente —</option>
                                         @foreach($clientes as $cliente)
-                                            <option value="{{ $cliente->RIF }}">{{ $cliente->NOMBRE }} ({{ $cliente->RIF }})</option>
+                                            <option value="{{ $cliente->RIF }}" @selected(old('rif', request('cliente')) == $cliente->RIF)>
+                                                {{ $cliente->NOMBRE }} ({{ $cliente->RIF }})
+                                            </option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -176,7 +183,9 @@
                                     <select name="email_vendedor" id="email_vendedor" class="form-control select2" required>
                                         <option value="">— Seleccione vendedor —</option>
                                         @foreach($vendedores as $vendedor)
-                                            <option value="{{ $vendedor->email }}">{{ $vendedor->display_name }}</option>
+                                            <option value="{{ $vendedor->email }}" @selected(old('email_vendedor') == $vendedor->email)>
+                                                {{ $vendedor->display_name }}
+                                            </option>
                                         @endforeach
                                     </select>
                                 </div>
@@ -217,6 +226,10 @@
                 width: '100%',
                 dropdownParent: $('#modalAgregar')
             });
+
+            @if((request()->boolean('nuevo') && !session('success')) || $errors->any())
+                $('#modalAgregar').modal('show');
+            @endif
         });
     </script>
 @endsection

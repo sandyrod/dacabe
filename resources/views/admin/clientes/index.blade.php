@@ -48,6 +48,7 @@
                                 <th>Nombre / Razón social</th>
                                 <th>RIF</th>
                                 <th>Código</th>
+                                <th>Vendedores asociados</th>
                                 <th>Teléfono</th>
                                 <th>Email</th>
                                 <th>RIF adjunto</th>
@@ -61,6 +62,15 @@
                                     <td>{{ $cliente->NOMBRE }}</td>
                                     <td>{{ $cliente->RIF }}</td>
                                     <td>{{ $cliente->CODCLI }}</td>
+                                    <td>
+                                        @forelse($cliente->vendedores_asociados as $vendedor)
+                                            <span class="badge badge-info mb-1" title="{{ $vendedor['email'] }}">
+                                                {{ $vendedor['nombre'] }}
+                                            </span>
+                                        @empty
+                                            <span class="text-muted">Sin vendedores</span>
+                                        @endforelse
+                                    </td>
                                     <td>{{ $cliente->TELEFONO }}</td>
                                     <td>{{ $cliente->EMAIL }}</td>
                                     <td>
@@ -76,6 +86,11 @@
                                     <td class="text-right text-nowrap">
                                         <a href="{{ route('admin.clientes.edit', $cliente->RIF) }}" class="btn btn-sm btn-outline-primary" title="Editar">
                                             <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a href="{{ route('cliente-vendedor.index', ['cliente' => $cliente->RIF, 'nuevo' => 1]) }}"
+                                            class="btn btn-sm btn-outline-info" title="Asociar o gestionar vendedores">
+                                            <i class="fas fa-user-tag"></i>
+                                            {{ $cliente->vendedores_asociados->isEmpty() ? 'Asignar' : 'Gestionar' }}
                                         </a>
                                         <form method="POST" action="{{ route('admin.clientes.destroy', $cliente->RIF) }}" class="d-inline"
                                             onsubmit="return confirm('¿Confirma que desea eliminar este cliente?');">

@@ -148,6 +148,9 @@
                                                 <th>Cliente</th>
                                                 <th>Vendedor</th>
                                                 <th>Producto</th>
+                                                <th class="text-right">Stock físico</th>
+                                                <th class="text-right">Reservado</th>
+                                                <th class="text-right">Disponible</th>
                                                 <th class="text-center">Can</th>
                                                 <th class="text-right">Precio $</th>
                                                 <th class="text-right">Total $</th>
@@ -175,6 +178,9 @@
                                                             <small class="text-muted text-truncate" style="max-width: 200px;">{{ $mov->inven_descr }}</small>
                                                         </div>
                                                     </td>
+                                                    <td class="text-right">{{ number_format((float) ($mov->stock_actual ?? 0), 0) }}</td>
+                                                    <td class="text-right text-warning">{{ number_format((float) ($mov->stock_reservado ?? 0), 0) }}</td>
+                                                    <td class="text-right font-weight-bold {{ ($mov->stock_disponible ?? 0) < 0 ? 'text-danger' : 'text-success' }}">{{ number_format((float) ($mov->stock_disponible ?? 0), 0) }}</td>
                                                     <td class="text-center font-weight-bold">
                                                         {{ number_format($mov->cantidad, 0) }}
                                                     </td>
@@ -198,7 +204,7 @@
                                                 </tr>
                                             @empty
                                                 <tr>
-                                                    <td colspan="9" class="text-center py-5">
+                                                    <td colspan="12" class="text-center py-5">
                                                         <i class="fas fa-box-open fa-4x text-muted mb-3" style="opacity: 0.3;"></i>
                                                         <p class="text-muted font-weight-bold">No se encontraron movimientos con los filtros seleccionados.</p>
                                                     </td>

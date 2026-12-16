@@ -81,7 +81,7 @@
                         <label for="hist_operacion">Tipo de operación</label>
                         <select id="hist_operacion" name="hist_operacion" class="form-control">
                             <option value="">Todas</option>
-                            @foreach (['establecer' => 'Establecer', 'aumentar' => 'Aumentar', 'disminuir' => 'Disminuir', 'cero' => 'Llevar a cero'] as $value => $label)
+                            @foreach (['establecer' => 'Establecer existencia', 'aumentar' => 'Aumentar existencia', 'disminuir' => 'Disminuir existencia', 'cero' => 'Llevar existencia a cero', 'ajustar_reserva' => 'Ajustar reserva'] as $value => $label)
                                 <option value="{{ $value }}" {{ request('hist_operacion') === $value ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
@@ -119,8 +119,10 @@
                                 <th>Ubicación</th>
                                 <th>Operación / concepto</th>
                                 <th class="text-right">Existencia anterior</th>
-                                <th class="text-right">Variación</th>
+                                <th class="text-right">Variación (stock/reserva)</th>
                                 <th class="text-right">Existencia nueva</th>
+                                <th class="text-right">Reserva anterior</th>
+                                <th class="text-right">Reserva nueva</th>
                                 <th>Responsable</th>
                                 <th>Observaciones</th>
                             </tr>
@@ -137,11 +139,13 @@
                                         {{ $movimiento->cantidad_delta > 0 ? '+' : '' }}{{ number_format((float) $movimiento->cantidad_delta, 3, ',', '.') }}
                                     </td>
                                     <td class="text-right font-weight-bold">{{ number_format((float) $movimiento->existencia_nueva, 3, ',', '.') }}</td>
+                                    <td class="text-right">{{ $movimiento->reserva_anterior !== null ? number_format((float) $movimiento->reserva_anterior, 3, ',', '.') : '—' }}</td>
+                                    <td class="text-right">{{ $movimiento->reserva_nueva !== null ? number_format((float) $movimiento->reserva_nueva, 3, ',', '.') : '—' }}</td>
                                     <td>{{ $movimiento->responsable_nombre }}<br><small>{{ $movimiento->responsable_email }}</small></td>
                                     <td>{{ $movimiento->observaciones ?: '—' }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="9" class="text-center text-muted">No hay movimientos que coincidan con los filtros.</td></tr>
+                                <tr><td colspan="11" class="text-center text-muted">No hay movimientos que coincidan con los filtros.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -187,7 +191,9 @@
                                 <tr>
                                     <th>Código</th>
                                     <th>Producto</th>
-                                    <th class="text-right">Existencia actual</th>
+                                    <th class="text-right">Físico</th>
+                                    <th class="text-right">Reservado</th>
+                                    <th class="text-right">Disponible</th>
                                     <th class="text-center">Acción</th>
                                 </tr>
                             </thead>
@@ -197,18 +203,22 @@
                                         <td>{{ $producto->CODIGO }}</td>
                                         <td>{{ $producto->DESCR }}</td>
                                         <td class="text-right font-weight-bold">{{ number_format((float) $producto->existencia, 3, ',', '.') }}</td>
+                                        <td class="text-right text-warning">{{ number_format((float) $producto->reserva, 3, ',', '.') }}</td>
+                                        <td class="text-right font-weight-bold {{ $producto->disponible < 0 ? 'text-danger' : 'text-success' }}">{{ number_format((float) $producto->disponible, 3, ',', '.') }}</td>
                                         <td class="text-center">
                                             <button type="button" class="btn btn-sm btn-outline-primary js-ajustar-stock"
                                                 data-codigo="{{ $producto->CODIGO }}"
                                                 data-descripcion="{{ $producto->DESCR }}"
                                                 data-stock="{{ $producto->existencia }}"
+                                                data-reserva="{{ $producto->reserva }}"
+                                                data-disponible="{{ $producto->disponible }}"
                                                 data-toggle="modal" data-target="#ajusteModal">
                                                 <i class="fas fa-edit mr-1"></i>Ajustar
                                             </button>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="4" class="text-center text-muted">No se encontraron productos.</td></tr>
+                                    <tr><td colspan="6" class="text-center text-muted">No se encontraron productos.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -234,7 +244,9 @@
                     </div>
                     <div class="modal-body">
                         <p class="mb-1"><strong id="ajuste_producto"></strong></p>
-                        <p>Existencia actual: <strong id="ajuste_stock"></strong></p>
+                        <p class="mb-1">Existencia física: <strong id="ajuste_stock"></strong></p>
+                        <p class="mb-1">Reserva actual: <strong id="ajuste_reserva_actual"></strong></p>
+                        <p>Disponible: <strong id="ajuste_disponible"></strong></p>
                         <div class="form-group">
                             <label for="ajuste_operacion">Operación</label>
                             <select class="form-control" name="operacion" id="ajuste_operacion" required>
@@ -242,13 +254,14 @@
                                 <option value="aumentar">Aumentar en</option>
                                 <option value="disminuir">Disminuir en</option>
                                 <option value="cero">Llevar a cero</option>
+                                <option value="ajustar_reserva">Establecer reserva en</option>
                             </select>
                         </div>
                         <div class="form-group" id="ajuste_cantidad_group">
                             <label for="ajuste_cantidad" id="ajuste_cantidad_label">Cantidad final</label>
                             <input type="number" step="0.001" min="0" max="999999999.999" class="form-control"
                                 name="cantidad" id="ajuste_cantidad">
-                            <small class="form-text text-muted">Para disminuciones, el resultado no puede ser negativo.</small>
+                            <small class="form-text text-muted" id="ajuste_cantidad_help">La existencia no puede quedar por debajo de lo reservado.</small>
                         </div>
                         <div class="form-group">
                             <label for="ajuste_concepto">Concepto</label>
@@ -276,7 +289,8 @@
                 establecer: 'Cantidad final',
                 aumentar: 'Cantidad a aumentar',
                 disminuir: 'Cantidad a disminuir',
-                cero: 'Cantidad'
+                cero: 'Cantidad',
+                ajustar_reserva: 'Reserva total nueva'
             };
 
             function updateAdjustmentForm() {
@@ -284,8 +298,12 @@
                 var needsQuantity = operation !== 'cero';
                 $('#ajuste_cantidad_group').toggle(needsQuantity);
                 $('#ajuste_cantidad').prop('required', needsQuantity);
-                $('#ajuste_cantidad').prop('min', operation === 'establecer' ? '0' : '0.001');
+                $('#ajuste_cantidad').prop('min', ['establecer', 'ajustar_reserva'].indexOf(operation) !== -1 ? '0' : '0.001');
+                $('#ajuste_cantidad').prop('max', operation === 'ajustar_reserva' ? $('#ajuste_stock').data('value') : '999999999.999');
                 $('#ajuste_cantidad_label').text(labels[operation]);
+                $('#ajuste_cantidad_help').text(operation === 'ajustar_reserva'
+                    ? 'La reserva no puede superar la existencia física.'
+                    : 'La existencia no puede quedar por debajo de lo reservado.');
             }
 
             $('.js-ajustar-stock').on('click', function () {
@@ -293,6 +311,9 @@
                 $('#ajuste_codigo').val(button.data('codigo'));
                 $('#ajuste_producto').text(button.data('codigo') + ' - ' + button.data('descripcion'));
                 $('#ajuste_stock').text(Number(button.data('stock')).toLocaleString('es-VE', { minimumFractionDigits: 0, maximumFractionDigits: 3 }));
+                $('#ajuste_stock').data('value', button.data('stock'));
+                $('#ajuste_reserva_actual').text(Number(button.data('reserva')).toLocaleString('es-VE', { minimumFractionDigits: 0, maximumFractionDigits: 3 }));
+                $('#ajuste_disponible').text(Number(button.data('disponible')).toLocaleString('es-VE', { minimumFractionDigits: 0, maximumFractionDigits: 3 }));
                 $('#ajuste_operacion').val('establecer');
                 $('#ajuste_cantidad').val('');
                 $('#ajuste_concepto').val('');

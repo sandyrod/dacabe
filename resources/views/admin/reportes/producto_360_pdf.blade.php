@@ -35,10 +35,16 @@
             <td><div class="kpi-label">Clientes Activos</div><div class="kpi-val">{{ number_format($resumen['clientes_activos']) }}</div></td>
         </tr>
         <tr>
-            <td><div class="kpi-label">Stock Actual</div><div class="kpi-val">{{ number_format($resumen['stock_actual'], 0, ',', '.') }}</div></td>
+            <td><div class="kpi-label">Stock Fisico</div><div class="kpi-val">{{ number_format($resumen['stock_actual'], 0, ',', '.') }}</div></td>
+            <td><div class="kpi-label">Reservado</div><div class="kpi-val">{{ number_format($resumen['stock_reservado'], 0, ',', '.') }}</div></td>
+            <td><div class="kpi-label">Disponible</div><div class="kpi-val">{{ number_format($resumen['stock_disponible'], 0, ',', '.') }}</div></td>
             <td><div class="kpi-label">Stock Minimo</div><div class="kpi-val">{{ number_format($resumen['stock_minimo'], 0, ',', '.') }}</div></td>
+        </tr>
+        <tr>
             <td><div class="kpi-label">Stock Maximo</div><div class="kpi-val">{{ number_format($resumen['stock_maximo'], 0, ',', '.') }}</div></td>
             <td><div class="kpi-label">Precio Lista USD</div><div class="kpi-val">${{ number_format($resumen['precio_lista_usd'], 2, ',', '.') }}</div></td>
+            <td></td>
+            <td></td>
         </tr>
     </table>
 

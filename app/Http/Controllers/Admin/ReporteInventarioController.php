@@ -92,13 +92,20 @@ class ReporteInventarioController extends Controller
         $stocks = DB::connection('company')
             ->table('ARTDEPOS')
             ->whereIn('CODIGO', $codigos)
-            ->select(['CODIGO', 'CDEPOS', DB::raw('SUM(EUNIDAD) as existencias')])
+            ->select([
+                'CODIGO',
+                'CDEPOS',
+                DB::raw('SUM(COALESCE(EUNIDAD, 0)) as existencias'),
+                DB::raw('SUM(COALESCE(RESERVA, 0)) as reservadas'),
+            ])
             ->groupBy('CODIGO', 'CDEPOS')
             ->get();
 
         $stockMatrix = [];
+        $reservaMatrix = [];
         foreach ($stocks as $s) {
             $stockMatrix[$s->CODIGO][$s->CDEPOS] = (float) $s->existencias;
+            $reservaMatrix[$s->CODIGO][$s->CDEPOS] = (float) $s->reservadas;
         }
 
         // Inventario Inicial
@@ -119,21 +126,30 @@ class ReporteInventarioController extends Controller
             ->get()
             ->keyBy('codigo');
 
-        return $productos->map(function ($prod) use ($stockMatrix, $depositos, $bultos, $invInicialMatrix) {
-            $prod->stocks      = [];
+        return $productos->map(function ($prod) use ($stockMatrix, $reservaMatrix, $depositos, $bultos, $invInicialMatrix) {
+            $prod->stocks = [];
+            $prod->reservas = [];
+            $prod->disponibles = [];
             $prod->total_stock = 0;
+            $prod->total_reservado = 0;
+            $prod->total_disponible = 0;
 
             foreach ($depositos as $dep) {
                 $s = $stockMatrix[$prod->CODIGO][$dep->CDEPOS] ?? 0;
+                $r = $reservaMatrix[$prod->CODIGO][$dep->CDEPOS] ?? 0;
                 $prod->stocks[$dep->CDEPOS] = $s;
+                $prod->reservas[$dep->CDEPOS] = $r;
+                $prod->disponibles[$dep->CDEPOS] = $s - $r;
                 $prod->total_stock         += $s;
+                $prod->total_reservado     += $r;
+                $prod->total_disponible    += $s - $r;
             }
 
             $bultoCfg                = $bultos->get($prod->CODIGO);
             $prod->upb               = $bultoCfg ? (int) $bultoCfg->unidades_por_bulto : null;
             $prod->bultos_total      = ($prod->upb > 0) ? intdiv((int) $prod->total_stock, $prod->upb) : null;
             $prod->unidades_sobrantes = ($prod->upb > 0) ? ((int) $prod->total_stock % $prod->upb) : null;
-            $prod->stock_critico     = $prod->SMIN > 0 && $prod->total_stock <= $prod->SMIN;
+            $prod->stock_critico     = $prod->SMIN > 0 && $prod->total_disponible <= $prod->SMIN;
             
             // Agregar inventario inicial
             $prod->inventario_inicial = $invInicialMatrix[$prod->CODIGO] ?? 0;
@@ -159,7 +175,7 @@ class ReporteInventarioController extends Controller
             }
 
             return $prod;
-        })->when($soloConStock, fn($c) => $c->filter(fn($p) => $p->total_stock > 0))->values();
+        })->when($soloConStock, fn($c) => $c->filter(fn($p) => $p->total_disponible > 0))->values();
     }
 
     /**
@@ -217,16 +233,24 @@ class ReporteInventarioController extends Controller
     private function calcularTotales($productos, $depositos): array
     {
         $totalesDeposito = [];
+        $reservasDeposito = [];
+        $disponiblesDeposito = [];
         foreach ($depositos as $dep) {
             $totalesDeposito[$dep->CDEPOS] = $productos->sum(fn($p) => $p->stocks[$dep->CDEPOS] ?? 0);
+            $reservasDeposito[$dep->CDEPOS] = $productos->sum(fn($p) => $p->reservas[$dep->CDEPOS] ?? 0);
+            $disponiblesDeposito[$dep->CDEPOS] = $productos->sum(fn($p) => $p->disponibles[$dep->CDEPOS] ?? 0);
         }
 
         return [
-            'por_deposito'   => $totalesDeposito,
-            'general'        => $productos->sum('total_stock'),
-            'valor_usd'      => $productos->sum(fn($p) => $p->total_stock * (float)$p->BASE1),
-            'valor_bs'       => $productos->sum(fn($p) => $p->total_stock * (float)$p->BASE2),
-            'con_stock'      => $productos->filter(fn($p) => $p->total_stock > 0)->count(),
+            'por_deposito' => $totalesDeposito,
+            'reservado_por_deposito' => $reservasDeposito,
+            'disponible_por_deposito' => $disponiblesDeposito,
+            'general' => $productos->sum('total_stock'),
+            'reservado' => $productos->sum('total_reservado'),
+            'disponible' => $productos->sum('total_disponible'),
+            'valor_usd' => $productos->sum(fn($p) => $p->total_stock * (float)$p->BASE1),
+            'valor_bs' => $productos->sum(fn($p) => $p->total_stock * (float)$p->BASE2),
+            'con_stock' => $productos->filter(fn($p) => $p->total_disponible > 0)->count(),
             'criticos'       => $productos->filter(fn($p) => $p->stock_critico)->count(),
             'inventario_inicial' => $productos->sum('inventario_inicial'),
         ];

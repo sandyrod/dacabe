@@ -308,6 +308,7 @@
                                                             'RESERVA_CARRITO_EDITAR' => ['Reserva Editada', 'primary'],
                                                             'RESERVA_CARRITO_ELIMINAR' => ['Reserva Eliminada', 'secondary'],
                                                             'RESERVA_CARRITO_ABANDONADO' => ['Carrito Abandonado', 'secondary'],
+                                                            'AJUSTE_RESERVA_ADMIN' => ['Reserva Ajustada por Administrador', 'warning'],
                                                         ];
                                                         [$origenLabel, $origenBadge] = $mov->origen && isset($origenLabels[$mov->origen])
                                                             ? $origenLabels[$mov->origen]

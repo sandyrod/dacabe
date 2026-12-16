@@ -24,7 +24,7 @@ class InventoryAdjustmentController extends Controller
             'buscar_producto' => 'nullable|string|max:120',
             'hist_producto' => 'nullable|string|max:120',
             'hist_cdepos' => 'nullable|string|max:30',
-            'hist_operacion' => 'nullable|in:establecer,aumentar,disminuir,cero',
+            'hist_operacion' => 'nullable|in:establecer,aumentar,disminuir,cero,ajustar_reserva',
             'hist_concepto' => 'nullable|string|max:150',
             'hist_responsable' => 'nullable|string|max:255',
             'fecha_inicio' => 'nullable|date',
@@ -43,7 +43,9 @@ class InventoryAdjustmentController extends Controller
         if ($selectedDeposito !== null) {
             $stockByProduct = $db->table('ARTDEPOS')
                 ->where('CDEPOS', $selectedDeposito)
-                ->select('CODIGO', DB::raw('SUM(EUNIDAD) as existencia'))
+                ->select('CODIGO')
+                ->selectRaw('SUM(COALESCE(EUNIDAD, 0)) as existencia')
+                ->selectRaw('SUM(COALESCE(RESERVA, 0)) as reserva')
                 ->groupBy('CODIGO');
 
             $productQuery = $db->table('INVEN as i')
@@ -54,6 +56,8 @@ class InventoryAdjustmentController extends Controller
                     'i.CODIGO',
                     'i.DESCR',
                     DB::raw('COALESCE(stock.existencia, 0) as existencia'),
+                    DB::raw('COALESCE(stock.reserva, 0) as reserva'),
+                    DB::raw('COALESCE(stock.existencia, 0) - COALESCE(stock.reserva, 0) as disponible'),
                 ])
                 ->orderBy('i.DESCR');
 
@@ -111,9 +115,9 @@ class InventoryAdjustmentController extends Controller
         $statsQuery->select([]);
         $stats = $statsQuery
             ->selectRaw('COUNT(*) as total_movimientos')
-            ->selectRaw('SUM(CASE WHEN a.cantidad_delta > 0 THEN 1 ELSE 0 END) as aumentos')
-            ->selectRaw('SUM(CASE WHEN a.cantidad_delta < 0 THEN 1 ELSE 0 END) as disminuciones')
-            ->selectRaw('COALESCE(SUM(a.cantidad_delta), 0) as variacion_neta')
+            ->selectRaw('SUM(CASE WHEN a.operacion <> "ajustar_reserva" AND a.cantidad_delta > 0 THEN 1 ELSE 0 END) as aumentos')
+            ->selectRaw('SUM(CASE WHEN a.operacion <> "ajustar_reserva" AND a.cantidad_delta < 0 THEN 1 ELSE 0 END) as disminuciones')
+            ->selectRaw('COALESCE(SUM(CASE WHEN a.operacion <> "ajustar_reserva" THEN a.cantidad_delta ELSE 0 END), 0) as variacion_neta')
             ->first();
 
         $movimientos = $movimientosQuery
@@ -146,7 +150,7 @@ class InventoryAdjustmentController extends Controller
         $data = $request->validate([
             'codigo' => 'required|string|max:30',
             'cdepos' => 'required|string|max:30',
-            'operacion' => 'required|in:establecer,aumentar,disminuir,cero',
+            'operacion' => 'required|in:establecer,aumentar,disminuir,cero,ajustar_reserva',
             'cantidad' => 'required_unless:operacion,cero|nullable|numeric|min:0|max:999999999.999',
             'concepto' => 'required|string|max:150',
             'observaciones' => 'nullable|string|max:2000',
@@ -179,7 +183,9 @@ class InventoryAdjustmentController extends Controller
                 ->first();
 
             $anterior = round((float) ($stock->EUNIDAD ?? 0), 3);
+            $reservaAnterior = round((float) ($stock->RESERVA ?? 0), 3);
             $cantidad = (float) ($data['cantidad'] ?? 0);
+            $reservaNueva = $reservaAnterior;
 
             switch ($data['operacion']) {
                 case 'aumentar':
@@ -194,20 +200,38 @@ class InventoryAdjustmentController extends Controller
                 case 'cero':
                     $nuevo = 0;
                     break;
+                case 'ajustar_reserva':
+                    if ($cantidad > $anterior) {
+                        throw ValidationException::withMessages([
+                            'cantidad' => 'La reserva no puede superar la existencia física.',
+                        ]);
+                    }
+                    $nuevo = $anterior;
+                    $reservaNueva = round($cantidad, 3);
+                    break;
                 default:
                     $nuevo = $cantidad;
                     break;
             }
 
             $nuevo = round($nuevo, 3);
-            $delta = round($nuevo - $anterior, 3);
+            if ($data['operacion'] !== 'ajustar_reserva' && $nuevo < $reservaAnterior) {
+                throw ValidationException::withMessages([
+                    'cantidad' => 'La existencia no puede quedar por debajo de la cantidad reservada. Ajusta primero la reserva.',
+                ]);
+            }
+
+            $delta = $data['operacion'] === 'ajustar_reserva'
+                ? round($reservaNueva - $reservaAnterior, 3)
+                : round($nuevo - $anterior, 3);
 
             if ($delta == 0.0) {
                 return false;
             }
 
             if ($stock) {
-                ArtDepos::tagMovimiento('AJUSTE_ADMIN');
+                $isReserva = $data['operacion'] === 'ajustar_reserva';
+                ArtDepos::tagMovimiento($isReserva ? 'AJUSTE_RESERVA_ADMIN' : 'AJUSTE_ADMIN');
                 $stockQuery = $db->table('ARTDEPOS');
                 if ($stock->CODDEPOS !== null) {
                     $stockQuery->where('CODDEPOS', $stock->CODDEPOS);
@@ -215,7 +239,9 @@ class InventoryAdjustmentController extends Controller
                     $stockQuery->where('CODIGO', $data['codigo'])
                         ->where('CDEPOS', $data['cdepos']);
                 }
-                $stockQuery->update(['EUNIDAD' => $nuevo]);
+                $stockQuery->update([
+                    $isReserva ? 'RESERVA' : 'EUNIDAD' => $isReserva ? $reservaNueva : $nuevo,
+                ]);
             } else {
                 ArtDepos::tagMovimiento('AJUSTE_ADMIN');
                 $db->table('ARTDEPOS')->insert([
@@ -238,6 +264,8 @@ class InventoryAdjustmentController extends Controller
                 'cantidad_delta' => $delta,
                 'existencia_anterior' => $anterior,
                 'existencia_nueva' => $nuevo,
+                'reserva_anterior' => $reservaAnterior,
+                'reserva_nueva' => $reservaNueva,
                 'responsable_id' => $user->id,
                 'responsable_nombre' => mb_substr(trim($user->name . ' ' . ($user->last_name ?? '')), 0, 255),
                 'responsable_email' => $user->email,
@@ -256,8 +284,8 @@ class InventoryAdjustmentController extends Controller
         ])->with(
             $result ? 'success' : 'info',
             $result
-                ? 'Existencia actualizada y movimiento registrado correctamente.'
-                : 'La existencia ya tenía ese valor; no se generó un movimiento.'
+                ? 'Ajuste de inventario y movimiento registrado correctamente.'
+                : 'La existencia o reserva ya tenía ese valor; no se generó un movimiento.'
         );
     }
 

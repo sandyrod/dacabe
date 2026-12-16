@@ -192,7 +192,7 @@
     </div>
 
     <div class="row mb-3">
-        <div class="col-lg-4 mb-3"><div class="p360-kpi"><div class="lbl">Stock Actual</div><div class="val">{{ number_format($resumen['stock_actual'], 0, ',', '.') }}</div><div class="sub">Min {{ number_format($resumen['stock_minimo'], 0, ',', '.') }} | Max {{ number_format($resumen['stock_maximo'], 0, ',', '.') }}</div><div class="p360-progress mt-2"><span style="width: {{ max(0, min(100, $resumen['stock_status_pct'])) }}%;"></span></div></div></div>
+        <div class="col-lg-4 mb-3"><div class="p360-kpi"><div class="lbl">Stock físico</div><div class="val">{{ number_format($resumen['stock_actual'], 0, ',', '.') }}</div><div class="sub">Reservado {{ number_format($resumen['stock_reservado'], 0, ',', '.') }} | Disponible {{ number_format($resumen['stock_disponible'], 0, ',', '.') }}</div><div class="sub">Min {{ number_format($resumen['stock_minimo'], 0, ',', '.') }} | Max {{ number_format($resumen['stock_maximo'], 0, ',', '.') }}</div><div class="p360-progress mt-2"><span style="width: {{ max(0, min(100, $resumen['stock_status_pct'])) }}%;"></span></div></div></div>
         <div class="col-lg-8 mb-3">
             <div class="card p360-card h-100">
                 <div class="card-header"><i class="fas fa-chart-line mr-2"></i>Tendencia Mensual (6 meses)</div>

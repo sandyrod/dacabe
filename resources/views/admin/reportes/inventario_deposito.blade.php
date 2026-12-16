@@ -184,6 +184,24 @@
                     </div>
                 </div>
             </div>
+            <div class="col-6 col-md-2 mb-2">
+                <div class="kpi-card" style="background:linear-gradient(135deg,#805ad5,#6b46c1)">
+                    <i class="fas fa-lock"></i>
+                    <div>
+                        <div class="val">{{ number_format($totales['reservado'], 0) }}</div>
+                        <div class="lbl">Unidades reservadas</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2 mb-2">
+                <div class="kpi-card" style="background:linear-gradient(135deg,#0f766e,#159895)">
+                    <i class="fas fa-box-open"></i>
+                    <div>
+                        <div class="val">{{ number_format($totales['disponible'], 0) }}</div>
+                        <div class="lbl">Unidades disponibles</div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         {{-- Tabla --}}
@@ -196,7 +214,9 @@
                     </h4>
                     <div class="subtitle">
                         {{ $productos->count() }} productos ·
-                        Total: {{ number_format($totales['general']) }} unidades
+                        Físicas: {{ number_format($totales['general']) }} ·
+                        Reservadas: {{ number_format($totales['reservado']) }} ·
+                        Disponibles: {{ number_format($totales['disponible']) }}
                     </div>
                 </div>
                 <span class="small" style="opacity:.75">{{ now()->format('d/m/Y H:i') }}</span>
@@ -212,7 +232,9 @@
                             <th class="num" style="min-width:90px">P.Divisa $</th>
                             <th class="num" style="min-width:90px">P.Bs.</th>
                             <th class="num" style="min-width:80px">Inv. Inicial</th>
-                            <th class="num" style="min-width:80px">Existencias</th>
+                            <th class="num" style="min-width:80px">Físico</th>
+                            <th class="num" style="min-width:80px">Reserva</th>
+                            <th class="num" style="min-width:90px">Disponible</th>
                             <th class="num" style="min-width:100px">% Venta</th>
                             <th style="min-width:100px">Stock</th>
                             <th class="num" style="min-width:80px">Valor USD</th>
@@ -223,7 +245,9 @@
                         @foreach($productos as $prod)
                         @php
                             $stockDep  = $prod->stocks[$deposito->CDEPOS ?? ''] ?? $prod->total_stock;
-                            $pctStock  = $prod->SMAX > 0 ? min(100, $stockDep / $prod->SMAX * 100) : null;
+                            $reservaDep = $prod->reservas[$deposito->CDEPOS ?? ''] ?? 0;
+                            $disponibleDep = $prod->disponibles[$deposito->CDEPOS ?? ''] ?? $prod->total_disponible;
+                            $pctStock  = $prod->SMAX > 0 ? min(100, $disponibleDep / $prod->SMAX * 100) : null;
                             $barClass  = $prod->stock_critico ? 'crit' : ($pctStock < 40 ? 'warn' : 'ok');
                         @endphp
                         <tr class="{{ $prod->stock_critico ? 'stock-critico' : '' }}">
@@ -246,6 +270,12 @@
                             </td>
                             <td class="num {{ $stockDep == 0 ? 'num-zero' : 'font-weight-bold' }}">
                                 {{ $stockDep > 0 ? number_format($stockDep, 0) : '—' }}
+                            </td>
+                            <td class="num {{ $reservaDep == 0 ? 'num-zero' : 'text-warning font-weight-bold' }}">
+                                {{ $reservaDep > 0 ? number_format($reservaDep, 0) : '—' }}
+                            </td>
+                            <td class="num {{ $disponibleDep < 0 ? 'font-weight-bold text-danger' : ($disponibleDep == 0 ? 'num-zero' : 'font-weight-bold text-success') }}">
+                                {{ number_format($disponibleDep, 0) }}
                             </td>
                             <td class="num font-weight-bold">
                                 @if($prod->porcentaje_venta > 0)
@@ -287,6 +317,8 @@
                             <td colspan="5" class="font-weight-bold">TOTALES</td>
                             <td class="num inv-inicial">{{ number_format($totales['inventario_inicial'] ?? 0, 0) }}</td>
                             <td class="num">{{ number_format($totales['general'], 0) }}</td>
+                            <td class="num text-warning">{{ number_format($totales['reservado'], 0) }}</td>
+                            <td class="num text-success">{{ number_format($totales['disponible'], 0) }}</td>
                             <td class="num font-weight-bold">
                                 @php
                                     $totalInvInicial = $totales['inventario_inicial'] ?? 0;
@@ -310,7 +342,6 @@
                             </td>
                             <td></td>
                             <td class="num">${{ number_format($totales['valor_usd'], 2) }}</td>
-                            <td></td>
                             <td></td>
                         </tr>
                     </tfoot>
@@ -339,7 +370,7 @@
                             <tr style="background:#f4f0ff">
                                 <th style="color:#553c9a">Talla</th>
                                 <th style="color:#553c9a">Código</th>
-                                <th class="text-center" style="color:#553c9a">Existencias</th>
+                                <th class="text-center" style="color:#553c9a">Disponible</th>
                                 <th class="text-center" style="color:#553c9a">Bultos</th>
                             </tr>
                         </thead>
@@ -348,8 +379,8 @@
                             @foreach($variante['tallas'] as $talla => $prod)
                             @php
                                 $sv = $cdeposKey
-                                    ? ($prod->stocks[$cdeposKey] ?? 0)
-                                    : $prod->total_stock;
+                                    ? ($prod->disponibles[$cdeposKey] ?? 0)
+                                    : $prod->total_disponible;
                                 $tvTotal += $sv;
                             @endphp
                             <tr>

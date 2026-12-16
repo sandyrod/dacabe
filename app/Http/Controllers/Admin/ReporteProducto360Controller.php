@@ -238,11 +238,14 @@ class ReporteProducto360Controller extends Controller
             ->selectRaw('MAX(COALESCE(i.SMAX, 0)) as stock_maximo')
             ->selectRaw('MAX(COALESCE(i.BASE1, 0)) as precio_lista_usd')
             ->selectRaw('COALESCE(SUM(COALESCE(ad.EUNIDAD, 0)), 0) as stock_actual')
+            ->selectRaw('COALESCE(SUM(COALESCE(ad.RESERVA, 0)), 0) as stock_reservado')
             ->first();
 
         $ventasUsd = (float) ($ventas->ventas_usd ?? 0);
         $unidades = (float) ($ventas->unidades ?? 0);
         $stockActual = (float) ($inventario->stock_actual ?? 0);
+        $stockReservado = (float) ($inventario->stock_reservado ?? 0);
+        $stockDisponible = $stockActual - $stockReservado;
         $stockMinimo = (float) ($inventario->stock_minimo ?? 0);
 
         return [
@@ -256,10 +259,12 @@ class ReporteProducto360Controller extends Controller
                 'ticket_promedio' => ((int) ($resumenGeneral->pedidos_total ?? 0)) > 0 ? ($ventasUsd / (int) $resumenGeneral->pedidos_total) : 0,
                 'precio_promedio' => $unidades > 0 ? ($ventasUsd / $unidades) : 0,
                 'stock_actual' => $stockActual,
+                'stock_reservado' => $stockReservado,
+                'stock_disponible' => $stockDisponible,
                 'stock_minimo' => $stockMinimo,
                 'stock_maximo' => (float) ($inventario->stock_maximo ?? 0),
                 'precio_lista_usd' => (float) ($inventario->precio_lista_usd ?? 0),
-                'stock_status_pct' => $stockMinimo > 0 ? (($stockActual / $stockMinimo) * 100) : 0,
+                'stock_status_pct' => $stockMinimo > 0 ? (($stockDisponible / $stockMinimo) * 100) : 0,
             ],
             'estadoPedidos' => $estadoPedidos,
             'ventasMensuales' => $ventasMensuales,
@@ -292,6 +297,8 @@ class ReporteProducto360Controller extends Controller
             'ticket_promedio' => 0,
             'precio_promedio' => 0,
             'stock_actual' => 0,
+            'stock_reservado' => 0,
+            'stock_disponible' => 0,
             'stock_minimo' => 0,
             'stock_maximo' => 0,
             'precio_lista_usd' => 0,

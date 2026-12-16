@@ -139,8 +139,8 @@
                                         {{ $movimiento->cantidad_delta > 0 ? '+' : '' }}{{ number_format((float) $movimiento->cantidad_delta, 3, ',', '.') }}
                                     </td>
                                     <td class="text-right font-weight-bold">{{ number_format((float) $movimiento->existencia_nueva, 3, ',', '.') }}</td>
-                                    <td class="text-right">{{ $movimiento->reserva_anterior !== null ? number_format((float) $movimiento->reserva_anterior, 3, ',', '.') : '—' }}</td>
-                                    <td class="text-right">{{ $movimiento->reserva_nueva !== null ? number_format((float) $movimiento->reserva_nueva, 3, ',', '.') : '—' }}</td>
+                                    <td class="text-right">{{ ($movimiento->reserva_anterior ?? null) !== null ? number_format((float) $movimiento->reserva_anterior, 3, ',', '.') : '—' }}</td>
+                                    <td class="text-right">{{ ($movimiento->reserva_nueva ?? null) !== null ? number_format((float) $movimiento->reserva_nueva, 3, ',', '.') : '—' }}</td>
                                     <td>{{ $movimiento->responsable_nombre }}<br><small>{{ $movimiento->responsable_email }}</small></td>
                                     <td>{{ $movimiento->observaciones ?: '—' }}</td>
                                 </tr>

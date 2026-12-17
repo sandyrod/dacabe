@@ -166,7 +166,11 @@ class User extends Authenticatable
     public function canViewSellerBirthdayReminders()
     {
         return $this->realHasRole('admin')
-            || strtolower(trim((string) $this->email)) === 'dacabe@gmail.com';
+            || in_array(strtolower(trim((string) $this->email)), [
+                'dacabe@gmail.com',
+                'admin@dacabe.com',
+            ], true)
+            || $this->realHasRole('owner');
     }
 
     public function canImpersonateSellers()

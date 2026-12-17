@@ -175,7 +175,7 @@ class Vendedor extends Model
                     ->where('id', $id)
                     ->first();
 
-            $vendedores->user = (new User)->where('email', $vendedores->email)->select('id', 'name', 'last_name', 'document')->first();
+            $vendedores->user = (new User)->where('email', $vendedores->email)->select('id', 'name', 'last_name', 'document', 'birthday')->first();
             $vendedores->zona = (new Zona)->find($vendedores->zona_id);
             //$vendedores->deposito = (new Deposito)->where('CDEPOS', $vendedores->CDEPOS)->first();
             //$vendedores->depositos = (new VendedorDeposito)->where('vendedor_id', $vendedores->id)->first();

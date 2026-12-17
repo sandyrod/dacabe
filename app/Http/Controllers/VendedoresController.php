@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 
 use App\Http\Requests\VendedorRequest;
 use App\Models\{Vendedor, Zona, Deposito};
+use App\Services\SellerBirthdayReminderService;
 use App\Traits\VendedorTrait;
 
 use Illuminate\Support\Facades\Response;
@@ -42,6 +43,19 @@ class VendedoresController extends Controller
 
         return $this->getJsonOrDatatableResponse($request, $vendedores);
 
+    }
+
+    public function birthdaysThisMonth()
+    {
+        if (! hasPermission($this->permission) && ! auth()->user()->canViewSellerBirthdayReminders()) {
+            abort(403);
+        }
+
+        $month = Carbon::now()->startOfMonth();
+        $birthdaySellers = app(SellerBirthdayReminderService::class)
+            ->forMonth((int) auth()->user()->company_id, $month);
+
+        return view($this->module . '.birthdays', compact('birthdaySellers', 'month'));
     }
 
     public function store(VendedorRequest $request)

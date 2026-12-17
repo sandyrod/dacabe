@@ -1767,6 +1767,12 @@
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-user-edit"></i> Gestión
                                         </a>
+                                        @if (Auth::user()->canViewSellerBirthdayReminders())
+                                            <a href="{{ route('vendedores.cumpleaneros.mes') }}"
+                                                class="list-group-item list-group-item-action">
+                                                <i class="fas fa-birthday-cake"></i> Cumpleñeros del Mes
+                                            </a>
+                                        @endif
                                         <a href="{{ url('/comisiones/estado-cuenta') }}"
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-calculator"></i> Estado de Cuenta

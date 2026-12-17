@@ -323,6 +323,7 @@ Route::get('zonas/print', ['as' => 'zonas.print', 'uses' => 'ZonasController@sho
 Route::resource('zonas', 'ZonasController')->except(['show']);
 
 Route::get('vendedores/print', ['as' => 'vendedores.print', 'uses' => 'VendedoresController@showPrintList']);
+Route::get('vendedores/cumpleaneros-mes', 'VendedoresController@birthdaysThisMonth')->name('vendedores.cumpleaneros.mes');
 Route::patch('vendedores/{vendedor}/estatus', ['as' => 'vendedores.estatus', 'uses' => 'VendedoresController@updateStatus']);
 Route::post('vendedores/meta-mensual', ['as' => 'vendedores.meta.mensual.guardar', 'uses' => 'VendedoresController@guardarMetaMensual']);
 Route::resource('vendedores', 'VendedoresController')->except(['show']);

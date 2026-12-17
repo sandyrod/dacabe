@@ -50,6 +50,7 @@ class Vendedor extends Model
                 'document' => $request->document,
                 'phone' => $request->telefono,
                 'email' => $request->email,
+                'birthday' => $request->birthday,
                 'password' => $request->password,
                 'status' => 1,
                 'dashboard' => 'pedidos'
@@ -239,6 +240,7 @@ class Vendedor extends Model
             $user->document = $request->document;
             $user->phone = $request->telefono;
             $user->email = $request->email;
+            $user->birthday = $request->birthday;
             if ($request->password) {
                 $user->password = $request->password;
             }

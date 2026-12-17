@@ -1,17 +1,23 @@
 <div class="row">
-	<div class="col-md-6">
+	<div class="col-md-5">
 		<div class="form-group">
 			{{ Form::label('name', 'Nombre', ['class' => 'control-label']) }}
 			{!! Form::text('name', @$vendedor->user->name, ['class' => 'form-control ', 'placeholder' => 'Nombre', 'required', 'id' => 'name']) !!}
 		</div>
 	</div>
 
-	<div class="col-md-6">
+	<div class="col-md-5">
 		<div class="form-group">
 			{{ Form::label('last_name', 'Apellido', ['class' => 'control-label']) }}
 			{!! Form::text('last_name', @$vendedor->user->last_name, ['class' => 'form-control ', 'placeholder' => 'Apellido', 'id' => 'last_name']) !!}
 		</div>
 	</div>	
+	<div class="col-md-2">
+		<div class="form-group">
+			{{ Form::label('birthday', 'Fecha de nacimiento', ['class' => 'control-label']) }}
+			{!! Form::date('birthday', old('birthday', @$vendedor->user->birthday), ['class' => 'form-control', 'id' => 'birthday', 'max' => now()->format('Y-m-d')]) !!}
+		</div>
+	</div>
 </div>
 
 <div class="row">

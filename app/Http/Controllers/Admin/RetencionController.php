@@ -199,10 +199,7 @@ class RetencionController extends Controller
                 $query->where('estatus', 'APROBADO');
             })
             ->sum('iva');
-        $porcentajeRetencion = min(max((float) ($pedido->porc_retencion ?? 0), 0), 100);
-        $ivaNoRetenido = round((float) ($pedido->iva_bs ?? 0) * (1 - ($porcentajeRetencion / 100)), 2);
-
-        if (round($ivaAprobado, 2) < $ivaNoRetenido) {
+        if (!$pedido->tieneIvaNoRetenidoAprobado($ivaAprobado)) {
             return response()->json([
                 'error' => 'El IVA no retenido debe estar pagado y aprobado antes de validar este comprobante.',
             ], 422);

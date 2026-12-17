@@ -7,6 +7,7 @@ use App\Models\Pedido;
 use App\Models\Vendedor;
 use App\Models\Pago;
 use App\Models\OrderInven;
+use App\Services\SellerBirthdayReminderService;
 
 class ManagerDashboardController extends Controller
 {
@@ -40,6 +41,9 @@ class ManagerDashboardController extends Controller
         $retencionesPendientesCount = $signals['retentions']['count'];
         $retencionesPendientesBs = $signals['retentions']['amount'];
         $activityTrend = $this->getActivityTrend();
+        $birthdayReminders = auth()->user()->canViewSellerBirthdayReminders()
+            ? app(SellerBirthdayReminderService::class)->forCompany((int) auth()->user()->company_id)
+            : collect();
 
         $mainDb = DB::connection('mysql')->getDatabaseName();
         $recentOrders = DB::connection('company')
@@ -120,7 +124,8 @@ class ManagerDashboardController extends Controller
             'retencionesPendientesCount',
             'retencionesPendientesBs',
             'recentActivity',
-            'activityTrend'
+            'activityTrend',
+            'birthdayReminders'
         ));
     }
 

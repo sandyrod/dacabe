@@ -224,14 +224,6 @@ class PagosController extends Controller
         return $tienePagosPendientes ? 'EN REVISION' : 'APROBADO';
     }
 
-    private function ivaNoRetenidoAprobado(Pedido $pedido, float $ivaAprobado): bool
-    {
-        $porcentaje = min(max((float) ($pedido->porc_retencion ?? 0), 0), 100);
-        $ivaNoRetenido = round((float) ($pedido->iva_bs ?? 0) * (1 - ($porcentaje / 100)), 2);
-
-        return round($ivaAprobado, 2) >= $ivaNoRetenido;
-    }
-
     private function tienePagosPendientes(int $pedidoId, ?int $pagoIdExcluir = null): bool
     {
         return PagoPedido::query()
@@ -303,7 +295,7 @@ class PagosController extends Controller
                     })
                     ->sum('iva');
 
-                if (!$this->ivaNoRetenidoAprobado($pedido, $ivaAprobado)) {
+                if (!$pedido->tieneIvaNoRetenidoAprobado($ivaAprobado)) {
                     DB::rollBack();
                     return response()->json([
                         'success' => false,

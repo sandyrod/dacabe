@@ -71,6 +71,15 @@ class Pedido extends Model
         return number_format($this->total_ajustes ?? 0, 2, ',', '.');
     }
 
+    public function tieneIvaNoRetenidoAprobado(float $ivaAprobado): bool
+    {
+        $porcentajeRetencion = min(max((float) ($this->porc_retencion ?? 0), 0), 100);
+        $ivaNoRetenido = round((float) ($this->iva_bs ?? 0) * (1 - ($porcentajeRetencion / 100)), 2);
+
+        // Los cálculos por pago pueden diferir en un céntimo por redondeo.
+        return round($ivaAprobado, 2) + 0.01 >= $ivaNoRetenido;
+    }
+
     public static function boot()
     {
         parent::boot();

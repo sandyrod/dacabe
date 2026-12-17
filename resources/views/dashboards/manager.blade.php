@@ -850,6 +850,8 @@
 
 @section('content')
 
+    @include('dashboards.partials.seller-birthday-reminders')
+
     @php
         $canGeneratePriceLists = Auth::user()->canGeneratePriceLists();
         $canImpersonateSellers = Auth::user()->canImpersonateSellers();

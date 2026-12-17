@@ -10,6 +10,8 @@
  
     <!-- Main content -->
     <section class="content">
+      @include('dashboards.partials.seller-birthday-reminders')
+
       @if (Auth::user()->canGeneratePriceLists())
         <div class="row mb-3">
           <div class="col-12">

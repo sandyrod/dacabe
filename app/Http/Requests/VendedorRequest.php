@@ -37,6 +37,7 @@ class VendedorRequest extends FormRequest
             //'document' => 'required|min:5|max:10|unique:users,document,'.$id,
             'name' => 'required|string|max:100',
             'email' => 'required|email|max:100|unique:users,email,'.$id,
+            'birthday' => 'nullable|date|before_or_equal:today',
             'password' => $pass,
             'password_confirmation' => $cc,
         ];
@@ -46,6 +47,7 @@ class VendedorRequest extends FormRequest
         return [
             'name'=>'Usuario',
             'email'=>'correo',
+            'birthday'=>'fecha de nacimiento',
             'password' => 'contraseña',
             'password_confirmation' => 'confirmar contraseña'
         ];

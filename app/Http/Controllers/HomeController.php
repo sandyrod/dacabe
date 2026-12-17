@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\DB;
 use GuzzleHttp\Client;
+use App\Services\SellerBirthdayReminderService;
 
 class HomeController extends Controller
 {
@@ -43,6 +44,10 @@ class HomeController extends Controller
         if (hasOrderPermission()) {
             return redirect()->route('manager.dashboard');
         }
+
+        $birthdayReminders = $user->canViewSellerBirthdayReminders()
+            ? app(SellerBirthdayReminderService::class)->forCompany((int) $user->company_id)
+            : collect();
 
         
         // Detectar pedidos vencidos para vendedores
@@ -99,7 +104,7 @@ class HomeController extends Controller
         
         $showLogrosButton = $isVendedor;
 
-        return view('dashboard', compact(['permissions', 'company', 'pedidosVencidos', 'showLogrosButton', 'sellerStats']));
+        return view('dashboard', compact(['permissions', 'company', 'pedidosVencidos', 'showLogrosButton', 'sellerStats', 'birthdayReminders']));
     }
 
     public function getBcvRate()

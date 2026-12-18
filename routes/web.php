@@ -518,6 +518,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'role:admin|admin_pe
 // Gestión de clientes
 Route::middleware(['auth', 'role:admin|admin_user|admin_pedidos'])->prefix('admin')->group(function () {
     Route::get('clientes/exportar', 'Admin\ClienteController@export')->name('admin.clientes.export');
+    Route::get('clientes/desde-pedido/{pedidoId}', 'Admin\ClienteController@createFromOrder')->name('admin.clientes.create-from-order');
     Route::resource('clientes', 'Admin\ClienteController')->except(['show'])->names('admin.clientes');
 });
 

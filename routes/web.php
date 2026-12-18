@@ -494,6 +494,7 @@ Route::group(['prefix' => 'admin', 'middleware' => ['auth', 'role:admin|admin_pe
     Route::get('reportes/clientes-inactivos', 'Admin\ReporteClientesInactivosController@index')->name('admin.reportes.clientes.inactivos');
     Route::get('reportes/analisis-vendedores', 'Admin\ReporteAnalisisVendedoresController@index')->name('admin.reportes.vendedores.analisis');
     Route::post('reportes/analisis-vendedores/meta', 'Admin\ReporteAnalisisVendedoresController@guardarMetaPeriodo')->name('admin.reportes.vendedores.analisis.meta.guardar');
+    Route::get('reportes/mejores-clientes-vendedor', 'Admin\ReporteMejoresClientesController@index')->name('admin.reportes.clientes.mejores-vendedor');
     Route::get('reportes/clientes-multivendedor', 'Admin\ReporteClientesVendedorController@multivendedor')->name('admin.reportes.clientes.multivendedor');
     Route::get('reportes/clientes-por-vendedor', 'Admin\ReporteClientesVendedorController@porVendedor')->name('admin.reportes.clientes.por-vendedor');
     Route::get('reportes/clientes-por-vendedor/pdf', 'Admin\ReporteClientesVendedorController@exportPdf')->name('admin.reportes.clientes.por-vendedor.pdf');

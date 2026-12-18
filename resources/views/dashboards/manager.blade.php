@@ -1876,6 +1876,12 @@
                                                 <i class="fas fa-user-tag text-primary"></i> Clientes por vendedor
                                             </a>
                                         @endif
+                                        @if (Auth::user()->canViewTopClientsReport())
+                                            <a href="{{ route('admin.reportes.clientes.mejores-vendedor') }}"
+                                                class="list-group-item list-group-item-action">
+                                                <i class="fas fa-trophy text-warning"></i> Mejores clientes por vendedor <span class="badge badge-info ml-2">Nuevo</span>
+                                            </a>
+                                        @endif
                                         <a href="{{ route('admin.reportes.vendedores.analisis') }}"
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-bullseye text-info"></i> Analisis de Vendedores <span class="badge badge-info ml-2">Nuevo</span>

@@ -205,6 +205,12 @@ class User extends Authenticatable
             || $this->hasRole('admin_pedidos');
     }
 
+    public function canViewTopClientsReport()
+    {
+        return $this->isAdministrator()
+            || $this->hasRole('admin_pedidos');
+    }
+
     public function getActiveRole()
     {
         if (session()->has('active_role_id')) {

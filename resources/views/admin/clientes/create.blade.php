@@ -16,6 +16,19 @@
             </div>
         </div>
     @endif
+    @if(!empty($fromOrder) && !empty($pedido->rif_foto))
+        <div class="card card-primary card-outline mb-3">
+            <div class="card-body">
+                <label>Imagen del RIF adjuntada por el vendedor</label>
+                <div>
+                    <a href="{{ asset('storage/products/' . $pedido->rif_foto) }}" target="_blank" rel="noopener">
+                        <img src="{{ asset('storage/products/' . $pedido->rif_foto) }}" alt="Imagen del RIF del cliente"
+                            class="img-thumbnail" style="max-width: 100%; max-height: 360px;">
+                    </a>
+                </div>
+            </div>
+        </div>
+    @endif
     <div class="card card-primary card-outline">
         <form method="POST" action="{{ route('admin.clientes.store') }}">
             @csrf

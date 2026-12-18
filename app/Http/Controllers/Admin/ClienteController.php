@@ -92,7 +92,7 @@ class ClienteController extends Controller
     {
         $pedido = DB::connection('company')->table('pedidos')
             ->where('id', $pedidoId)
-            ->first(['id', 'descripcion', 'rif', 'telefono', 'email', 'cliageret']);
+            ->first(['id', 'descripcion', 'rif', 'telefono', 'email', 'cliageret', 'rif_foto']);
 
         abort_unless($pedido, 404);
 

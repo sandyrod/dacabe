@@ -296,6 +296,19 @@
         color: #f2c94c;
     }
 
+    .new-client-review {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.3rem 0.65rem;
+        border: 1px solid #f3d37a;
+        border-radius: 999px;
+        background: #fff8e1;
+        color: #795600;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
     /* STATS CARDS */
     .stat-card {
         border-radius: 12px;
@@ -1112,6 +1125,7 @@
                     @php
                     $impuesto = DB::connection('company')->table('IMPUEST')->where('DIMPUEST', 'IVA')->value('PORCEN');
                     $orders = (new \App\Models\Pedido)->getPendingOrders();
+                    $canReviewNewClients = auth()->user()->hasRole(['admin', 'admin_user', 'admin_pedidos']);
                     $groupedOrders = $orders->groupBy('seller_code')->map(function ($orders) {
                     return $orders->groupBy('id'); // Agrupar por cliente (RIF)
                     });
@@ -1143,6 +1157,14 @@
 
                     $clientsCollection = collect($clients);
                     $firstClient = $clientsCollection->first();
+                    $clientsToReviewCount = $clientsCollection->map(function ($orders) {
+                        return collect($orders)->first();
+                    })->filter(function ($order) {
+                        return trim((string) ($order->rif ?? '')) !== ''
+                            && trim((string) ($order->registered_client_rif ?? '')) === '';
+                    })->pluck('rif')->map(function ($rif) {
+                        return strtoupper(trim((string) $rif));
+                    })->unique()->count();
                     @endphp
                     <div class="card card-info collapsed-card">
                         <div class="card-header">
@@ -1151,6 +1173,12 @@
                                 <span class="badge badge-light ml-2">
                                     {{ $clientsCollection->count() }} pedido{{ $clientsCollection->count() != 1 ? 's' : '' }}
                                 </span>
+                                @if($canReviewNewClients && $clientsToReviewCount > 0)
+                                    <span class="badge badge-warning ml-2">
+                                        <i class="fas fa-user-plus mr-1" aria-hidden="true"></i>
+                                        {{ $clientsToReviewCount }} cliente{{ $clientsToReviewCount !== 1 ? 's' : '' }} por validar
+                                    </span>
+                                @endif
                             </h3>
                             <div class="card-tools">
                                 <button type="button" class="btn btn-tool" data-card-widget="collapse">
@@ -1168,6 +1196,8 @@
                             $ordersCollection = collect($orders);
                             // Obtener el primer pedido para acceder a la descripción
                             $firstOrder = $ordersCollection->first();
+                            $isNewClient = trim((string) ($firstOrder->rif ?? '')) !== ''
+                                && trim((string) ($firstOrder->registered_client_rif ?? '')) === '';
                             @endphp
 
                             <div class="client-info container pt-4" id="div_{{@$firstOrder->id}}">
@@ -1187,6 +1217,18 @@
                                         <span class="client-rif">RIF: {{ $firstOrder->rif }}</span>
                                     </span>
                                 </a>
+                                @if($isNewClient && $canReviewNewClients)
+                                    <div class="mt-2 d-flex flex-wrap align-items-center">
+                                        <span class="new-client-review" role="status">
+                                            <i class="fas fa-user-plus" aria-hidden="true"></i>
+                                            Cliente nuevo · validar datos
+                                        </span>
+                                        <a href="{{ route('admin.clientes.create-from-order', $firstOrder->id) }}"
+                                            class="btn btn-sm btn-outline-warning ml-2 mt-1 mt-sm-0">
+                                            <i class="fas fa-edit mr-1" aria-hidden="true"></i> Revisar y completar
+                                        </a>
+                                    </div>
+                                @endif
                                 @if (trim((string) ($firstOrder->observations ?? '')) !== '')
                                 <button type="button" class="btn pedido-observaciones-btn ml-2 hint--top"
                                     data-toggle="modal" data-target="#pedido-observaciones-{{ $firstOrder->id }}"

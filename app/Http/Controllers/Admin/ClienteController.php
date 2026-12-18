@@ -88,6 +88,38 @@ class ClienteController extends Controller
         return view('admin.clientes.create', compact('zonas'));
     }
 
+    public function createFromOrder(int $pedidoId)
+    {
+        $pedido = DB::connection('company')->table('pedidos')
+            ->where('id', $pedidoId)
+            ->first(['id', 'descripcion', 'rif', 'telefono', 'email', 'cliageret']);
+
+        abort_unless($pedido, 404);
+
+        $rif = strtoupper(trim((string) $pedido->rif));
+        abort_if($rif === '', 404);
+
+        $clienteExistente = DB::connection('company')->table('CLIENTE')
+            ->whereRaw('UPPER(TRIM(RIF)) = ?', [$rif])
+            ->first(['RIF']);
+
+        if ($clienteExistente) {
+            return redirect()->route('admin.clientes.edit', $clienteExistente->RIF);
+        }
+
+        $cliente = (object) [
+            'NOMBRE' => $pedido->descripcion,
+            'RIF' => $rif,
+            'TELEFONO' => $pedido->telefono,
+            'EMAIL' => $pedido->email,
+            'CLIAGERET' => $pedido->cliageret ?? 0,
+        ];
+        $zonas = $this->zoneNames();
+        $fromOrder = true;
+
+        return view('admin.clientes.create', compact('cliente', 'zonas', 'fromOrder', 'pedido'));
+    }
+
     public function store(Request $request)
     {
         $data = $this->validatedProfile($request);

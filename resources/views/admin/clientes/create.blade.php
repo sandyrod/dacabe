@@ -7,6 +7,15 @@
 @section('content')
 <div class="container-fluid">
     @include('layouts.partials.errors')
+    @if(!empty($fromOrder))
+        <div class="alert alert-warning d-flex align-items-start" role="status">
+            <i class="fas fa-user-check mt-1 mr-2" aria-hidden="true"></i>
+            <div>
+                <strong>Cliente nuevo reportado por un vendedor</strong>
+                <div>Los datos vienen del pedido #{{ $pedido->id }}. Revísalos y complétalos antes de registrar al cliente.</div>
+            </div>
+        </div>
+    @endif
     <div class="card card-primary card-outline">
         <form method="POST" action="{{ route('admin.clientes.store') }}">
             @csrf
@@ -14,7 +23,7 @@
                 @include('admin.clientes.form', ['creating' => true])
             </div>
             <div class="card-footer d-flex justify-content-between">
-                <a href="{{ route('admin.clientes.index') }}" class="btn btn-secondary">Cancelar</a>
+                <a href="{{ !empty($fromOrder) ? route('manager.dashboard') : route('admin.clientes.index') }}" class="btn btn-secondary">Cancelar</a>
                 <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Crear cliente</button>
             </div>
         </form>

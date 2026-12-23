@@ -74,8 +74,9 @@ AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=https://<recurso>.cognitiveservices.azure.c
 AZURE_DOCUMENT_INTELLIGENCE_KEY=<clave-del-recurso>
 GEMINI_API_KEY=<clave-de-google-ai-studio>
 GEMINI_MODEL=gemini-4-hydrogen
+GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite
 ```
 
 Las facturas enviadas a Gemini se transmiten a Google para su análisis. En el nivel gratuito, Google puede usar los datos enviados para mejorar sus productos; revisa las condiciones vigentes de tu cuenta antes de procesar documentos sensibles. La integración solicita `store: false` para no conservar interacciones en la API, pero esto no evita que apliquen las políticas del servicio. En cualquier caso, la imagen se conserva en el disco local privado de la aplicación junto con la compra, dentro de `storage/app/purchases/invoices`, y solo se muestra a usuarios autorizados. Aplica las migraciones de la conexión de empresa antes de habilitar el módulo. Para tomar fotos desde la cámara del teléfono, la aplicación debe servirse por HTTPS.
 
-Si se cambia `GEMINI_MODEL`, actualiza el valor en `.env` y limpia o reconstruye la caché de configuración de Laravel (`php artisan config:clear` o el comando de caché que use el despliegue). La integración usa `gemini-4-hydrogen` por defecto y reintenta hasta dos veces las respuestas HTTP 503.
+Si el modelo principal continúa respondiendo HTTP 503 tras un reintento, la integración intenta `GEMINI_FALLBACK_MODEL` una vez (por defecto `gemini-3.5-flash-lite`) y señala en el resultado que se usó el modelo alternativo. Para HTTP 429 no reintenta ni cambia de modelo: muestra el tiempo de espera si Google lo proporciona, deshabilita temporalmente el botón Gemini y recomienda revisar las cuotas del proyecto en Google AI Studio. Los límites del proveedor pueden ser menores que el límite local de 10 solicitudes por minuto. Si cambias estas variables, limpia o reconstruye la caché de configuración de Laravel (`php artisan config:clear` o el comando que use el despliegue). No guardes credenciales en el repositorio ni compartas el archivo `.env`.

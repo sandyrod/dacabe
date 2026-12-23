@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\GeminiRateLimitException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
@@ -11,8 +12,26 @@ class GeminiInvoiceOcr
 {
     public function analyze(UploadedFile $file): array
     {
+        $primaryModel = (string) config('services.gemini.model', 'gemini-4-hydrogen');
+
+        try {
+            return $this->analyzeWithModel($file, $primaryModel);
+        } catch (RuntimeException $exception) {
+            $fallbackModel = (string) config('services.gemini.fallback_model', 'gemini-3.5-flash-lite');
+            if ($exception->getCode() !== 503 || $fallbackModel === '' || $fallbackModel === $primaryModel) {
+                throw $exception;
+            }
+
+            $extracted = $this->analyzeWithModel($file, $fallbackModel);
+            $extracted['ocr_fallback_used'] = true;
+
+            return $extracted;
+        }
+    }
+
+    private function analyzeWithModel(UploadedFile $file, string $model): array
+    {
         $key = (string) config('services.gemini.api_key');
-        $model = (string) config('services.gemini.model', 'gemini-2.5-flash');
         if ($key === '') {
             throw new RuntimeException('Gemini API no está configurado.');
         }
@@ -85,6 +104,10 @@ class GeminiInvoiceOcr
             ]);
 
         if (! $response->successful()) {
+            if ($response->status() === 429) {
+                throw new GeminiRateLimitException($this->retryAfterSeconds($response));
+            }
+
             $apiStatus = $response->json('error.status');
             $statusDetail = is_string($apiStatus) && $apiStatus !== '' ? ' ('.$apiStatus.')' : '';
 
@@ -131,6 +154,35 @@ class GeminiInvoiceOcr
         }
 
         return $extracted;
+    }
+
+    private function retryAfterSeconds($response): ?int
+    {
+        $retryAfter = trim((string) $response->header('Retry-After'));
+        if ($retryAfter !== '') {
+            if (is_numeric($retryAfter)) {
+                return max(1, (int) ceil((float) $retryAfter));
+            }
+
+            $retryAt = strtotime($retryAfter);
+            if ($retryAt !== false) {
+                return max(1, $retryAt - time());
+            }
+        }
+
+        $details = $response->json('error.details', []);
+        if (! is_array($details)) {
+            return null;
+        }
+
+        foreach ($details as $detail) {
+            $delay = is_array($detail) ? ($detail['retryDelay'] ?? null) : null;
+            if (is_string($delay) && preg_match('/^(\d+(?:\.\d+)?)s$/', trim($delay), $matches)) {
+                return max(1, (int) ceil((float) $matches[1]));
+            }
+        }
+
+        return null;
     }
 
     private function hasStringFields(array $data, array $fields): bool

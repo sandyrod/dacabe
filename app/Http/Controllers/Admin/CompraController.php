@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\GeminiRateLimitException;
 use App\Http\Controllers\Controller;
 use App\Models\OrderInven;
 use App\Services\AzureInvoiceOcr;
@@ -138,13 +139,29 @@ class CompraController extends Controller
         try {
             $ocr = $data['ocr_provider'] === 'gemini' ? $geminiOcr : $azureOcr;
             $extracted = $ocr->analyze($request->file('factura_imagen'));
+        } catch (GeminiRateLimitException $exception) {
+            report($exception);
+            $retryAfter = $exception->retryAfterSeconds();
+            $message = 'Gemini alcanzó un límite de solicitudes o cuota (HTTP 429).';
+            if ($retryAfter !== null) {
+                $message .= ' Espera aproximadamente '.$retryAfter.' segundos antes de volver a intentarlo.';
+            } else {
+                $message .= ' Espera antes de reintentar y revisa las cuotas del modelo en Google AI Studio.';
+            }
+
+            $headers = $retryAfter === null ? [] : ['Retry-After' => (string) $retryAfter];
+
+            return response()->json([
+                'message' => $message,
+                'retry_after_seconds' => $retryAfter,
+            ], 429, $headers);
         } catch (ConnectionException|RuntimeException $exception) {
             report($exception);
             $providerName = $data['ocr_provider'] === 'gemini' ? 'Gemini' : 'Azure';
             $status = $exception->getCode() > 0 ? ' (HTTP '.$exception->getCode().')' : '';
             $message = $providerName === 'Gemini' && $exception->getCode() === 503
                 ? 'IA no está disponible temporalmente (HTTP 503). Intenta nuevamente en unos minutos.'
-                : 'No se pudo analizar la factura con IA'.$status.'. Puedes completar los datos manualmente.';
+                : 'No se pudo analizar la factura con IA'.$status.'. Puedes completar los datos manualmente. '. $exception->getCode();
 
             return response()->json([
                 'message' => $message,

@@ -12,6 +12,13 @@
         .purchase-supplier-group { flex-wrap: nowrap; }
         .purchase-supplier-group > .select2-container--bootstrap4 { flex: 1 1 0; min-width: 0; width: 1% !important; }
         .purchase-supplier-group > .input-group-append { flex: 0 0 auto; }
+        .supplier-selection-panel { background: linear-gradient(120deg, #f3f8ff, #eef4ff); border-left: 5px solid #2563eb; border-bottom: 1px solid #dbeafe; }
+        .supplier-selection-heading { display: flex; align-items: center; gap: .9rem; margin-bottom: 1rem; }
+        .supplier-selection-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; color: #fff; background: #2563eb; border-radius: 13px; box-shadow: 0 4px 10px rgba(37, 99, 235, .2); }
+        .supplier-selection-title { color: #1e3a8a; font-size: 1.05rem; font-weight: 700; margin: 0; }
+        .supplier-selection-help { color: #64748b; font-size: .9rem; margin: .2rem 0 0; }
+        .supplier-selection-panel label { color: #334155; font-weight: 700; }
+        .supplier-selection-panel .form-control, .supplier-selection-panel .input-group-append .btn { min-height: 44px; }
         .purchase-label { color: #64748b; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
         .purchase-stat { border-left: 4px solid #2563eb; }
         .purchase-stat.pending { border-left-color: #f59e0b; }
@@ -72,6 +79,39 @@
                         @if (isset($purchase) && $purchase)
                             @method('PUT')
                         @endif
+                        <div class="card-body supplier-selection-panel">
+                            <div class="supplier-selection-heading">
+                                <span class="supplier-selection-icon" aria-hidden="true"><i class="fas fa-store"></i></span>
+                                <div>
+                                    <div class="d-flex align-items-center flex-wrap">
+                                        <h4 class="supplier-selection-title">1. Selecciona el proveedor</h4>
+                                        <span class="badge badge-primary badge-pill ml-2">Requerido</span>
+                                    </div>
+                                    <p id="supplier-selection-help" class="supplier-selection-help">La factura se analizará con el proveedor seleccionado y sus asociaciones de productos.</p>
+                                </div>
+                            </div>
+                            <div class="form-group mb-0">
+                                <label for="proveedor_id">Proveedor <span class="text-danger">*</span></label>
+                                <div class="input-group purchase-supplier-group">
+                                    <select name="proveedor_id" id="proveedor_id" class="form-control" aria-describedby="supplier-selection-help" required>
+                                        <option value="">Selecciona un proveedor</option>
+                                        @foreach ($proveedores as $proveedor)
+                                            @if ($proveedor->activo || (isset($purchase) && $purchase && (int) $purchase->proveedor_id === (int) $proveedor->id))
+                                                <option value="{{ $proveedor->id }}" {{ (string) old('proveedor_id', $purchase->proveedor_id ?? '') === (string) $proveedor->id ? 'selected' : '' }}>
+                                                    {{ $proveedor->nombre }}{{ $proveedor->rif ? ' · ' . $proveedor->rif : '' }}
+                                                </option>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#supplier-modal" title="Crear proveedor">
+                                            <i class="fas fa-plus"></i><span class="d-none d-md-inline"> Proveedor</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                @error('proveedor_id')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                        </div>
                         <div class="card-body border-bottom bg-light">
                             <div class="font-weight-bold mb-2"><i class="fas fa-camera text-primary mr-1"></i> Leer factura del proveedor</div>
                             <div class="form-row align-items-end">
@@ -107,28 +147,7 @@
                         </div>
                         <div class="card-body">
                             <div class="row">
-                                <div class="form-group col-lg-7">
-                                    <label for="proveedor_id">Proveedor <span class="text-danger">*</span></label>
-                                    <div class="input-group purchase-supplier-group">
-                                        <select name="proveedor_id" id="proveedor_id" class="form-control" required>
-                                            <option value="">Selecciona un proveedor</option>
-                                            @foreach ($proveedores as $proveedor)
-                                                @if ($proveedor->activo || (isset($purchase) && $purchase && (int) $purchase->proveedor_id === (int) $proveedor->id))
-                                                <option value="{{ $proveedor->id }}" {{ (string) old('proveedor_id', $purchase->proveedor_id ?? '') === (string) $proveedor->id ? 'selected' : '' }}>
-                                                    {{ $proveedor->nombre }}{{ $proveedor->rif ? ' · ' . $proveedor->rif : '' }}
-                                                </option>
-                                                @endif
-                                            @endforeach
-                                        </select>
-                                        <div class="input-group-append">
-                                            <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#supplier-modal" title="Crear proveedor">
-                                                <i class="fas fa-plus"></i><span class="d-none d-md-inline"> Proveedor</span>
-                                            </button>
-                                        </div>
-                                    </div>
-                                    @error('proveedor_id')<small class="text-danger">{{ $message }}</small>@enderror
-                                </div>
-                                <div class="form-group col-lg-5">
+                                <div class="form-group col-lg-4">
                                     <label for="CDEPOS">Depósito de recepción <span class="text-danger">*</span></label>
                                     <select name="CDEPOS" id="CDEPOS" class="form-control" required>
                                         <option value="">Selecciona el depósito</option>
@@ -140,30 +159,30 @@
                                     </select>
                                     @error('CDEPOS')<small class="text-danger">{{ $message }}</small>@enderror
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-lg-4">
                                     <label for="fecha">Fecha de compra <span class="text-danger">*</span></label>
                                     <input type="date" name="fecha" id="fecha" class="form-control" value="{{ old('fecha', $purchase->fecha ?? now()->toDateString()) }}" required>
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-lg-4">
                                     <label for="nro_factura">Nro. de factura <span class="text-danger">*</span></label>
                                     <input type="text" name="nro_factura" id="nro_factura" class="form-control" maxlength="80" value="{{ old('nro_factura', $purchase->nro_factura ?? '') }}" required>
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-lg-4">
                                     <label for="nro_control">Nro. de control <span class="text-muted font-weight-normal">(opcional)</span></label>
                                     <input type="text" name="nro_control" id="nro_control" class="form-control" maxlength="80" value="{{ old('nro_control', $purchase->nro_control ?? '') }}">
                                 </div>
-                                <div class="form-group col-md-5">
+                                <div class="form-group col-lg-4">
                                     <label for="tipo_compra">Origen de la compra <span class="text-danger">*</span></label>
                                     <select name="tipo_compra" id="tipo_compra" class="form-control" required>
                                         <option value="nacional" {{ old('tipo_compra', $purchase->tipo_compra ?? 'nacional') === 'nacional' ? 'selected' : '' }}>Nacional</option>
                                         <option value="internacional" {{ old('tipo_compra', $purchase->tipo_compra ?? '') === 'internacional' ? 'selected' : '' }}>Internacional</option>
                                     </select>
                                 </div>
-                                <div class="form-group col-md-3">
+                                <div class="form-group col-lg-4">
                                     <label for="moneda">Moneda de factura <span class="text-danger">*</span></label>
                                     <input type="text" name="moneda" id="moneda" class="form-control" maxlength="10" value="{{ old('moneda', $purchase->moneda ?? 'USD') }}" placeholder="USD / VES / EUR" required>
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-12">
                                     <label for="observacion">Observación <span class="text-muted font-weight-normal">(opcional)</span></label>
                                     <input type="text" name="observacion" id="observacion" class="form-control" maxlength="2000" value="{{ old('observacion', $purchase->observacion ?? '') }}" placeholder="Notas de esta compra">
                                 </div>
@@ -359,6 +378,7 @@
             let supplierRequestPending = false;
             let analyzedSupplierId = null;
             let previewUrl = null;
+            let geminiCooldownTimer = null;
             let items = (@json(old('items', $formItems ?? [])) || []).map(function (item) {
                 return {
                     nuevo: item.nuevo === true || item.nuevo === 1 || item.nuevo === '1',
@@ -612,6 +632,35 @@
                 document.getElementById('invoice-analysis-status-message').textContent = message;
             }
 
+            function cooldownGeminiButton(seconds) {
+                const button = document.querySelector('[data-ocr-provider="gemini"]');
+                if (!button || !Number.isFinite(seconds) || seconds <= 0) return;
+
+                const cooldownUntil = Date.now() + seconds * 1000;
+                const originalContent = button.dataset.originalContent || button.innerHTML;
+                button.dataset.originalContent = originalContent;
+                clearTimeout(geminiCooldownTimer);
+
+                function updateCooldown() {
+                    const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
+                    if (remaining <= 0) {
+                        button.innerHTML = button.dataset.originalContent;
+                        button.disabled = false;
+                        button.removeAttribute('aria-busy');
+                        delete button.dataset.originalContent;
+                        geminiCooldownTimer = null;
+                        return;
+                    }
+
+                    button.disabled = true;
+                    button.setAttribute('aria-busy', 'true');
+                    button.textContent = 'Disponible en ' + remaining + ' s';
+                    geminiCooldownTimer = setTimeout(updateCooldown, 1000);
+                }
+
+                updateCooldown();
+            }
+
             function clearInvoiceAnalysis(message) {
                 if (analyzedSupplierId) {
                     items = items.filter(function (item) { return !item.invoiceImport; });
@@ -755,9 +804,10 @@
                     buttons.forEach(function (item) { item.disabled = true; });
                     const providerName = provider === 'gemini' ? 'Gemini' : 'Azure';
                     const buttonContent = button.innerHTML;
+                    let retryAfterSeconds = null;
                     button.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" aria-hidden="true"></span>Procesando con ' + providerName + '…';
                     button.setAttribute('aria-busy', 'true');
-                    setAnalysisStatus('Estamos leyendo la factura con ' + providerName + '. Esto puede tardar unos segundos…', 'loading');
+                    setAnalysisStatus('Estamos leyendo la factura con IA. Esto puede tardar unos segundos…', 'loading');
                     try {
                         const formData = new FormData();
                         formData.append('proveedor_id', supplierId);
@@ -769,6 +819,12 @@
                             body: formData
                         });
                         const result = await response.json();
+                        if (response.status === 429 && provider === 'gemini') {
+                            const retryAfter = Number(result.retry_after_seconds || response.headers.get('Retry-After'));
+                            if (Number.isFinite(retryAfter) && retryAfter > 0) {
+                                retryAfterSeconds = Math.ceil(retryAfter);
+                            }
+                        }
                         if (!response.ok) {
                             throw new Error(result.message || Object.values(result.errors || {}).flat().join(' ') || 'No se pudo analizar la factura.');
                         }
@@ -797,13 +853,17 @@
                             !document.querySelector('#ocr-items-body tr')
                         );
                         const supplierNote = result.proveedor_nombre ? ' Proveedor detectado en el documento: ' + result.proveedor_nombre + '.' : '';
-                        setAnalysisStatus('Lectura lista. Revisa y completa los datos antes de registrar la compra.' + supplierNote, 'success');
+                        const fallbackNote = result.ocr_fallback_used ? ' Se utilizó el modelo alternativo de Gemini.' : '';
+                        setAnalysisStatus('Lectura lista. Revisa y completa los datos antes de registrar la compra.' + supplierNote + fallbackNote, 'success');
                     } catch (error) {
                         setAnalysisStatus(error.message || 'No se pudo analizar la factura. Completa los datos manualmente.', 'error');
                     } finally {
                         buttons.forEach(function (item) { item.disabled = false; });
                         button.innerHTML = buttonContent;
                         button.removeAttribute('aria-busy');
+                        if (provider === 'gemini' && retryAfterSeconds !== null) {
+                            cooldownGeminiButton(retryAfterSeconds);
+                        }
                     }
                 });
             });

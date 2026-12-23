@@ -30,4 +30,14 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'azure_document_intelligence' => [
+        'endpoint' => env('AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT'),
+        'key' => env('AZURE_DOCUMENT_INTELLIGENCE_KEY'),
+    ],
+
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
+    ],
+
 ];

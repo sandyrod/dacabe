@@ -20,6 +20,15 @@
         #purchase-items td { vertical-align: middle; }
         .supplier-actions { white-space: nowrap; }
         .table td { vertical-align: middle; }
+        .invoice-upload-preview { display: none; margin-top: .75rem; max-height: 220px; max-width: 100%; object-fit: contain; }
+        .invoice-analysis-status { display: flex; align-items: flex-start; gap: .75rem; padding: .85rem 1rem; margin-top: .75rem; border: 1px solid; border-radius: .75rem; font-size: .9rem; line-height: 1.5; animation: invoice-status-enter .2s ease-out; }
+        .invoice-analysis-status-icon { flex: 0 0 auto; margin-top: .1rem; font-size: 1.05rem; }
+        .invoice-analysis-status.is-info, .invoice-analysis-status.is-loading { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+        .invoice-analysis-status.is-success { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+        .invoice-analysis-status.is-error { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+        .analyze-invoice-button:disabled { cursor: wait; opacity: .8; }
+        @keyframes invoice-status-enter { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+        #ocr-items-table td { vertical-align: middle; }
         @media (max-width: 767.98px) {
             #purchase-items { min-width: 720px; }
         }
@@ -58,11 +67,44 @@
                             <span class="text-muted small">Las existencias cambian al confirmar la recepción.</span>
                         </div>
                     </div>
-                    <form method="POST" action="{{ isset($purchase) && $purchase ? route('admin.compras.update', $purchase->id) : route('admin.compras.store') }}" id="purchase-form">
+                    <form method="POST" enctype="multipart/form-data" action="{{ isset($purchase) && $purchase ? route('admin.compras.update', $purchase->id) : route('admin.compras.store') }}" id="purchase-form">
                         @csrf
                         @if (isset($purchase) && $purchase)
                             @method('PUT')
                         @endif
+                        <div class="card-body border-bottom bg-light">
+                            <div class="font-weight-bold mb-2"><i class="fas fa-camera text-primary mr-1"></i> Leer factura del proveedor</div>
+                            <div class="form-row align-items-end">
+                                <div class="form-group col-md-8 mb-2">
+                                    <label for="invoice-image-input">Tomar foto o seleccionar imagen</label>
+                                    <input type="file" name="factura_imagen" id="invoice-image-input" class="form-control-file" accept="image/jpeg,image/png,image/webp" capture="environment">
+                                    <small class="form-text text-muted">JPG, PNG o WebP, máximo 10 MB. La imagen se guardará con la compra.</small>
+                                </div>
+                                <div class="form-group col-md-4 mb-2">
+                                    <button type="button" data-ocr-provider="azure" class="analyze-invoice-button btn btn-outline-primary btn-block mb-2 d-none">
+                                        <i class="fas fa-magic mr-1"></i> Analizar con Azure
+                                    </button>
+                                    <button type="button" data-ocr-provider="gemini" class="analyze-invoice-button btn btn-outline-info btn-block">
+                                        <i class="fas fa-magic mr-1"></i> Analizar con IA
+                                    </button>
+                                    <small class="form-text text-muted">Al usar IA, la imagen se envía al servidor para su análisis; revisa sus condiciones de privacidad antes de procesar facturas sensibles.</small>
+                                </div>
+                            </div>
+                            <div id="invoice-analysis-status" class="invoice-analysis-status d-none" role="status" aria-live="polite" aria-atomic="true">
+                                <i class="invoice-analysis-status-icon fas fa-info-circle" aria-hidden="true"></i>
+                                <span id="invoice-analysis-status-message"></span>
+                            </div>
+                            <img id="invoice-upload-preview" class="invoice-upload-preview" alt="Vista previa de la factura seleccionada">
+                            <div id="ocr-unmatched-container" class="table-responsive mt-3 d-none">
+                                <div class="font-weight-bold mb-2">Productos que requieren asociación</div>
+                                <table class="table table-sm table-bordered bg-white mb-0" id="ocr-items-table">
+                                    <thead class="thead-light">
+                                        <tr><th>Código proveedor</th><th>Descripción detectada</th><th>Producto en INVEN</th><th></th></tr>
+                                    </thead>
+                                    <tbody id="ocr-items-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
                         <div class="card-body">
                             <div class="row">
                                 <div class="form-group col-lg-7">
@@ -310,9 +352,13 @@
             const supplierUrl = @json(route('admin.compras.proveedores.store'));
             const supplierUpdateUrl = @json(url('/admin/compras/proveedores'));
             const searchUrl = @json(route('admin.compras.productos.buscar'));
+            const analyzeInvoiceUrl = @json(route('admin.compras.facturas.analizar'));
+            const associateProductUrl = @json(url('/admin/compras/proveedores'));
             const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
             let suppliers = @json($proveedores);
             let supplierRequestPending = false;
+            let analyzedSupplierId = null;
+            let previewUrl = null;
             let items = (@json(old('items', $formItems ?? [])) || []).map(function (item) {
                 return {
                     nuevo: item.nuevo === true || item.nuevo === 1 || item.nuevo === '1',
@@ -493,6 +539,13 @@
                     code.className = 'small text-muted';
                     code.textContent = productCode;
                     productCell.appendChild(code);
+                    if (item.invoiceImport) {
+                        const invoiceInfo = document.createElement('div');
+                        invoiceInfo.className = 'small text-muted';
+                        invoiceInfo.textContent = 'Factura: ' + (item.codigoProveedor || 'sin código detectado')
+                            + ' — ' + (item.descripcionFactura || 'sin descripción detectada');
+                        productCell.appendChild(invoiceInfo);
+                    }
                     if (item.nuevo) {
                         const badge = document.createElement('span');
                         badge.className = 'badge badge-info mt-1';
@@ -524,7 +577,7 @@
                         row.appendChild(cell);
                     }
 
-                    addNumericCell('cantidad', 'Cantidad', '1', '1', true);
+                    addNumericCell('cantidad', 'Cantidad', '0.001', '0.001', true);
                     addNumericCell('unidades_caja', 'Unidades por caja', '1', '1');
                     addNumericCell('costo_unitario', 'Costo unitario', '0.0001', '0');
 
@@ -543,6 +596,223 @@
                     body.appendChild(row);
                 });
             }
+
+            function setAnalysisStatus(message, state) {
+                const status = document.getElementById('invoice-analysis-status');
+                const icon = status.querySelector('.invoice-analysis-status-icon');
+                const icons = {
+                    info: 'fa-info-circle',
+                    loading: 'fa-spinner fa-spin',
+                    success: 'fa-check-circle',
+                    error: 'fa-exclamation-circle'
+                };
+                status.className = 'invoice-analysis-status is-' + state;
+                status.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+                icon.className = 'invoice-analysis-status-icon fas ' + icons[state];
+                document.getElementById('invoice-analysis-status-message').textContent = message;
+            }
+
+            function clearInvoiceAnalysis(message) {
+                if (analyzedSupplierId) {
+                    items = items.filter(function (item) { return !item.invoiceImport; });
+                    renderItems();
+                    ['fecha', 'nro_factura', 'nro_control'].forEach(function (field) {
+                        document.getElementById(field).value = '';
+                    });
+                }
+                analyzedSupplierId = null;
+                document.getElementById('ocr-items-body').replaceChildren();
+                document.getElementById('ocr-unmatched-container').classList.add('d-none');
+                if (message) setAnalysisStatus(message, 'info');
+            }
+
+            function addInvoiceItem(product, invoiceItem) {
+                items.push({
+                    nuevo: false,
+                    codigo: product.codigo,
+                    descripcion: product.descripcion,
+                    cantidad: invoiceItem.cantidad == null ? '' : invoiceItem.cantidad,
+                    unidades_caja: product.unipaq == null ? '' : product.unipaq,
+                    costo_unitario: invoiceItem.costo_unitario == null ? '' : invoiceItem.costo_unitario,
+                    codigoProveedor: invoiceItem.codigo_proveedor || '',
+                    descripcionFactura: invoiceItem.descripcion || '',
+                    invoiceImport: true
+                });
+                renderItems();
+            }
+
+            async function associateInvoiceItem(button, invoiceItem, select) {
+                const selection = $(select).select2('data')[0];
+                if (!selection || !analyzedSupplierId || String(analyzedSupplierId) !== String(document.getElementById('proveedor_id').value)) {
+                    window.alert('Selecciona un proveedor y un producto válido.');
+                    return;
+                }
+
+                button.disabled = true;
+                try {
+                    let product = {
+                        codigo: selection.codigo || selection.id,
+                        descripcion: selection.descripcion || selection.text,
+                        ultimo: selection.ultimo,
+                        unipaq: selection.unipaq
+                    };
+                    if (invoiceItem.codigo_proveedor) {
+                        const response = await fetch(associateProductUrl + '/' + analyzedSupplierId + '/productos', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
+                            body: JSON.stringify({
+                                codigo_proveedor: invoiceItem.codigo_proveedor,
+                                codigo_inven: product.codigo
+                            })
+                        });
+                        const result = await response.json();
+                        if (!response.ok) {
+                            throw new Error(result.message || Object.values(result.errors || {}).flat().join(' ') || 'No se pudo guardar la asociación.');
+                        }
+                        product = result.producto;
+                    }
+
+                    addInvoiceItem(product, invoiceItem);
+                    button.closest('tr').remove();
+                    if (!document.querySelector('#ocr-items-body tr')) {
+                        document.getElementById('ocr-unmatched-container').classList.add('d-none');
+                    }
+                    setAnalysisStatus('Producto agregado a la compra' + (invoiceItem.codigo_proveedor ? ' y asociación guardada para este proveedor.' : '.'), 'success');
+                } catch (error) {
+                    window.alert(error.message || 'No se pudo asociar el producto.');
+                    button.disabled = false;
+                }
+            }
+
+            function renderUnmatchedInvoiceItem(invoiceItem) {
+                const row = document.createElement('tr');
+                const codeCell = document.createElement('td');
+                codeCell.textContent = invoiceItem.codigo_proveedor || 'No detectado';
+                const descriptionCell = document.createElement('td');
+                descriptionCell.textContent = invoiceItem.descripcion || 'Sin descripción detectada';
+                const productCell = document.createElement('td');
+                const select = document.createElement('select');
+                select.className = 'form-control invoice-product-select';
+                select.style.width = '100%';
+                productCell.appendChild(select);
+                const actionCell = document.createElement('td');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-sm btn-primary';
+                button.textContent = invoiceItem.codigo_proveedor ? 'Asociar y agregar' : 'Agregar';
+                button.addEventListener('click', function () {
+                    associateInvoiceItem(button, invoiceItem, select);
+                });
+                actionCell.appendChild(button);
+                row.append(codeCell, descriptionCell, productCell, actionCell);
+                document.getElementById('ocr-items-body').appendChild(row);
+                $(select).select2({
+                    theme: 'bootstrap4',
+                    placeholder: 'Buscar producto en INVEN',
+                    minimumInputLength: 1,
+                    ajax: {
+                        url: searchUrl,
+                        dataType: 'json',
+                        delay: 400,
+                        data: function (params) { return {q: params.term}; },
+                        processResults: function (data) { return data; },
+                        cache: true
+                    }
+                });
+            }
+
+            document.getElementById('invoice-image-input').addEventListener('change', function () {
+                const file = this.files[0];
+                clearInvoiceAnalysis('La imagen cambió. Analízala nuevamente antes de asociar productos.');
+                const preview = document.getElementById('invoice-upload-preview');
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                if (!file) {
+                    preview.removeAttribute('src');
+                    preview.style.display = 'none';
+                    return;
+                }
+                previewUrl = URL.createObjectURL(file);
+                preview.src = previewUrl;
+                preview.style.display = 'block';
+            });
+
+            document.querySelectorAll('.analyze-invoice-button').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    const fileInput = document.getElementById('invoice-image-input');
+                    const supplierId = document.getElementById('proveedor_id').value;
+                    const invoiceFile = fileInput.files[0];
+                    const provider = button.dataset.ocrProvider;
+                    if (!supplierId) {
+                        setAnalysisStatus('Selecciona primero el proveedor para analizar su factura.', 'error');
+                        return;
+                    }
+                    if (!invoiceFile) {
+                        setAnalysisStatus('Selecciona o toma una imagen de la factura.', 'error');
+                        return;
+                    }
+
+                    const buttons = document.querySelectorAll('.analyze-invoice-button');
+                    buttons.forEach(function (item) { item.disabled = true; });
+                    const providerName = provider === 'gemini' ? 'Gemini' : 'Azure';
+                    const buttonContent = button.innerHTML;
+                    button.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" aria-hidden="true"></span>Procesando con ' + providerName + '…';
+                    button.setAttribute('aria-busy', 'true');
+                    setAnalysisStatus('Estamos leyendo la factura con ' + providerName + '. Esto puede tardar unos segundos…', 'loading');
+                    try {
+                        const formData = new FormData();
+                        formData.append('proveedor_id', supplierId);
+                        formData.append('ocr_provider', provider);
+                        formData.append('factura_imagen', invoiceFile);
+                        const response = await fetch(analyzeInvoiceUrl, {
+                            method: 'POST',
+                            headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
+                            body: formData
+                        });
+                        const result = await response.json();
+                        if (!response.ok) {
+                            throw new Error(result.message || Object.values(result.errors || {}).flat().join(' ') || 'No se pudo analizar la factura.');
+                        }
+                        if (
+                            String(document.getElementById('proveedor_id').value) !== String(supplierId)
+                            || fileInput.files[0] !== invoiceFile
+                        ) {
+                            throw new Error('Cambió el proveedor o la imagen durante el análisis. Vuelve a intentarlo.');
+                        }
+
+                        clearInvoiceAnalysis();
+                        analyzedSupplierId = supplierId;
+                        ['fecha', 'nro_factura', 'nro_control'].forEach(function (field) {
+                            if (result[field]) document.getElementById(field).value = result[field];
+                        });
+                        const importedItems = result.items || [];
+                        importedItems.forEach(function (invoiceItem) {
+                            if (invoiceItem.producto_inven) {
+                                addInvoiceItem(invoiceItem.producto_inven, invoiceItem);
+                            } else {
+                                renderUnmatchedInvoiceItem(invoiceItem);
+                            }
+                        });
+                        document.getElementById('ocr-unmatched-container').classList.toggle(
+                            'd-none',
+                            !document.querySelector('#ocr-items-body tr')
+                        );
+                        const supplierNote = result.proveedor_nombre ? ' Proveedor detectado en el documento: ' + result.proveedor_nombre + '.' : '';
+                        setAnalysisStatus('Lectura lista. Revisa y completa los datos antes de registrar la compra.' + supplierNote, 'success');
+                    } catch (error) {
+                        setAnalysisStatus(error.message || 'No se pudo analizar la factura. Completa los datos manualmente.', 'error');
+                    } finally {
+                        buttons.forEach(function (item) { item.disabled = false; });
+                        button.innerHTML = buttonContent;
+                        button.removeAttribute('aria-busy');
+                    }
+                });
+            });
+
+            $('#proveedor_id').on('change', function () {
+                if (analyzedSupplierId && String(analyzedSupplierId) !== String(this.value)) {
+                    clearInvoiceAnalysis('Cambió el proveedor. Vuelve a analizar la factura antes de asociar sus productos.');
+                }
+            });
 
             function addExistingProduct(product) {
                 const label = String(product.text || '');

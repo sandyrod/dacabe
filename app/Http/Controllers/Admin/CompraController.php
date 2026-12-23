@@ -4,10 +4,18 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OrderInven;
+use App\Services\AzureInvoiceOcr;
+use App\Services\GeminiInvoiceOcr;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
+use Throwable;
 
 class CompraController extends Controller
 {
@@ -88,6 +96,162 @@ class CompraController extends Controller
             $this->purchaseFormData(),
             ['purchase' => null, 'formItems' => []]
         ));
+    }
+
+    public function show($id)
+    {
+        $db = DB::connection('company');
+        $purchase = $db->table('compras as c')
+            ->join('compra_proveedores as p', 'p.id', '=', 'c.proveedor_id')
+            ->leftJoin('DEPOSITO as d', function ($join) {
+                $join->whereRaw('d.CDEPOS COLLATE utf8mb4_unicode_ci = c.CDEPOS COLLATE utf8mb4_unicode_ci');
+            })
+            ->where('c.id', $id)
+            ->select('c.*', 'p.nombre as proveedor_nombre', 'd.DDEPOS as deposito_nombre')
+            ->first();
+        abort_if(!$purchase, 404);
+
+        $items = $db->table('compra_detalles')->where('compra_id', $id)->orderBy('id')->get();
+
+        return view('admin.compras.show', compact('purchase', 'items'));
+    }
+
+    public function analyzeInvoice(Request $request, AzureInvoiceOcr $azureOcr, GeminiInvoiceOcr $geminiOcr)
+    {
+        $data = $request->validate([
+            'proveedor_id' => 'required|integer',
+            'ocr_provider' => 'required|in:azure,gemini',
+            'factura_imagen' => 'required|image|mimes:jpg,jpeg,png,webp|max:10240',
+        ]);
+
+        $db = DB::connection('company');
+        $supplier = $db->table('compra_proveedores')
+            ->where('id', $data['proveedor_id'])
+            ->where('activo', true)
+            ->first();
+        if (! $supplier) {
+            throw ValidationException::withMessages([
+                'proveedor_id' => 'Selecciona un proveedor activo y válido antes de leer la factura.',
+            ]);
+        }
+
+        try {
+            $ocr = $data['ocr_provider'] === 'gemini' ? $geminiOcr : $azureOcr;
+            $extracted = $ocr->analyze($request->file('factura_imagen'));
+        } catch (ConnectionException|RuntimeException $exception) {
+            report($exception);
+            $providerName = $data['ocr_provider'] === 'gemini' ? 'Gemini' : 'Azure';
+            $status = $exception->getCode() > 0 ? ' (HTTP '.$exception->getCode().')' : '';
+            $message = $providerName === 'Gemini' && $exception->getCode() === 503
+                ? 'IA no está disponible temporalmente (HTTP 503). Intenta nuevamente en unos minutos.'
+                : 'No se pudo analizar la factura con IA'.$status.'. Puedes completar los datos manualmente.';
+
+            return response()->json([
+                'message' => $message,
+            ], 502);
+        }
+
+        $supplierCodes = collect($extracted['items'])
+            ->pluck('codigo_proveedor')
+            ->filter(function ($code) {
+                return $code !== null && $code !== '';
+            })
+            ->unique()
+            ->values();
+        $mappings = $supplierCodes->isEmpty()
+            ? collect()
+            : $db->table('compra_proveedor_productos')
+                ->where('proveedor_id', $supplier->id)
+                ->whereIn('codigo_proveedor', $supplierCodes)
+                ->get()
+                ->keyBy('codigo_proveedor');
+
+        $extracted['items'] = array_map(function ($item) use ($mappings) {
+            $mapping = $item['codigo_proveedor'] !== null && $item['codigo_proveedor'] !== ''
+                ? $mappings->get($item['codigo_proveedor'])
+                : null;
+            $product = $mapping
+                ? (new OrderInven())->where('CODIGO', $mapping->codigo_inven)
+                    ->first(['CODIGO', 'DESCR', 'ULTIMO', 'UNIPAQ'])
+                : null;
+
+            $item['producto_inven'] = $product ? [
+                'codigo' => (string) $product->CODIGO,
+                'descripcion' => $product->DESCR,
+                'ultimo' => $product->ULTIMO,
+                'unipaq' => $product->UNIPAQ,
+            ] : null;
+
+            return $item;
+        }, $extracted['items']);
+
+        return response()->json($extracted);
+    }
+
+    public function associateSupplierProduct(Request $request, $id)
+    {
+        $data = $request->validate([
+            'codigo_proveedor' => 'required|string|max:100',
+            'codigo_inven' => 'required|string|max:30',
+        ]);
+
+        $db = DB::connection('company');
+        $supplier = $db->table('compra_proveedores')->where('id', $id)->where('activo', true)->first();
+        abort_if(! $supplier, 404);
+
+        $product = (new OrderInven())
+            ->where('CODIGO', $data['codigo_inven'])
+            ->first(['CODIGO', 'DESCR', 'ULTIMO', 'UNIPAQ']);
+        if (! $product) {
+            throw ValidationException::withMessages([
+                'codigo_inven' => 'Selecciona un producto válido del inventario.',
+            ]);
+        }
+
+        $mappingKey = [
+            'proveedor_id' => $supplier->id,
+            'codigo_proveedor' => trim($data['codigo_proveedor']),
+        ];
+        $now = now();
+        $db->table('compra_proveedor_productos')->upsert(
+            [array_merge($mappingKey, [
+                'codigo_inven' => $product->CODIGO,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ])],
+            ['proveedor_id', 'codigo_proveedor'],
+            ['codigo_inven', 'updated_at']
+        );
+
+        return response()->json([
+            'producto' => [
+                'codigo' => (string) $product->CODIGO,
+                'descripcion' => $product->DESCR,
+                'ultimo' => $product->ULTIMO,
+                'unipaq' => $product->UNIPAQ,
+            ],
+        ]);
+    }
+
+    public function invoiceImage($id)
+    {
+        $purchase = DB::connection('company')->table('compras')->where('id', $id)->first();
+        abort_if(! $purchase || ! $purchase->factura_imagen_path, 404);
+
+        $expectedDirectory = 'purchases/invoices/'.(int) auth()->user()->company_id.'/';
+        $relativePath = Str::after($purchase->factura_imagen_path, $expectedDirectory);
+        abort_unless(
+            Str::startsWith($purchase->factura_imagen_path, $expectedDirectory)
+                && $relativePath !== ''
+                && basename($relativePath) === $relativePath,
+            404
+        );
+        abort_unless(Storage::disk('local')->exists($purchase->factura_imagen_path), 404);
+
+        return Storage::disk('local')->response($purchase->factura_imagen_path, null, [
+            'Content-Disposition' => 'inline',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function edit($id)
@@ -232,24 +396,35 @@ class CompraController extends Controller
     {
         $data = $this->validatedPurchaseData($request);
         $db = DB::connection('company');
+        $imagePath = $request->file('factura_imagen')
+            ? $this->storeInvoiceImage($request->file('factura_imagen'))
+            : null;
 
-        $purchaseId = $db->transaction(function () use ($data, $db) {
-            $items = $this->preparePurchaseItems($data['items']);
-            $now = now();
-            $purchaseId = $db->table('compras')->insertGetId(array_merge(
-                $this->purchaseHeader($data),
-                [
-                    'estado' => 'pendiente',
-                    'user_id' => auth()->id(),
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]
-            ));
+        try {
+            $purchaseId = $db->transaction(function () use ($data, $db, $imagePath) {
+                $items = $this->preparePurchaseItems($data['items']);
+                $now = now();
+                $purchaseId = $db->table('compras')->insertGetId(array_merge(
+                    $this->purchaseHeader($data),
+                    [
+                        'factura_imagen_path' => $imagePath,
+                        'estado' => 'pendiente',
+                        'user_id' => auth()->id(),
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ]
+                ));
 
-            $this->replacePurchaseItems($db, $purchaseId, $items, $now);
+                $this->replacePurchaseItems($db, $purchaseId, $items, $now);
 
-            return $purchaseId;
-        });
+                return $purchaseId;
+            });
+        } catch (Throwable $exception) {
+            if ($imagePath && ! Storage::disk('local')->delete($imagePath)) {
+                report(new RuntimeException('No se pudo limpiar la imagen tras fallar el registro de compra.'));
+            }
+            throw $exception;
+        }
 
         return redirect()->route('admin.compras.index')
             ->with('success', 'Compra registrada. Las existencias se actualizarán al confirmar la recepción.');
@@ -259,20 +434,41 @@ class CompraController extends Controller
     {
         $data = $this->validatedPurchaseData($request, true);
         $db = DB::connection('company');
+        $newImagePath = $request->file('factura_imagen')
+            ? $this->storeInvoiceImage($request->file('factura_imagen'))
+            : null;
 
-        $db->transaction(function () use ($data, $db, $id) {
-            $purchase = $db->table('compras')->where('id', $id)->lockForUpdate()->first();
-            abort_if(!$purchase, 404);
-            abort_if($purchase->estado !== 'pendiente', 409, 'Solo se pueden modificar compras pendientes.');
+        try {
+            $oldImagePath = $db->transaction(function () use ($data, $db, $id, $newImagePath) {
+                $purchase = $db->table('compras')->where('id', $id)->lockForUpdate()->first();
+                abort_if(!$purchase, 404);
+                abort_if($purchase->estado !== 'pendiente', 409, 'Solo se pueden modificar compras pendientes.');
 
-            $items = $this->preparePurchaseItems($data['items']);
-            $now = now();
-            $db->table('compras')->where('id', $id)->update(array_merge(
-                $this->purchaseHeader($data),
-                ['updated_at' => $now]
-            ));
-            $this->replacePurchaseItems($db, $id, $items, $now);
-        });
+                $items = $this->preparePurchaseItems($data['items']);
+                $now = now();
+                $oldImagePath = $purchase->factura_imagen_path;
+                $header = $this->purchaseHeader($data);
+                if ($newImagePath) {
+                    $header['factura_imagen_path'] = $newImagePath;
+                }
+                $db->table('compras')->where('id', $id)->update(array_merge(
+                    $header,
+                    ['updated_at' => $now]
+                ));
+                $this->replacePurchaseItems($db, $id, $items, $now);
+
+                return $oldImagePath;
+            });
+        } catch (Throwable $exception) {
+            if ($newImagePath && ! Storage::disk('local')->delete($newImagePath)) {
+                report(new RuntimeException('No se pudo limpiar la imagen tras fallar la actualización de compra.'));
+            }
+            throw $exception;
+        }
+
+        if ($newImagePath && $oldImagePath && ! Storage::disk('local')->delete($oldImagePath)) {
+            report(new RuntimeException('No se pudo eliminar la imagen anterior de la factura de compra.'));
+        }
 
         return redirect()->route('admin.compras.index')->with('success', 'Compra actualizada.');
     }
@@ -281,13 +477,18 @@ class CompraController extends Controller
     {
         $db = DB::connection('company');
 
-        $db->transaction(function () use ($db, $id) {
+        $imagePath = $db->transaction(function () use ($db, $id) {
             $purchase = $db->table('compras')->where('id', $id)->lockForUpdate()->first();
             abort_if(!$purchase, 404);
             abort_if($purchase->estado !== 'pendiente', 409, 'Solo se pueden eliminar compras pendientes.');
 
             $db->table('compras')->where('id', $id)->delete();
+
+            return $purchase->factura_imagen_path;
         });
+        if ($imagePath && ! Storage::disk('local')->delete($imagePath)) {
+            report(new RuntimeException('No se pudo eliminar la imagen de la compra eliminada.'));
+        }
 
         return redirect()->route('admin.compras.index')->with('success', 'Compra eliminada.');
     }
@@ -303,6 +504,7 @@ class CompraController extends Controller
             'nro_factura' => 'required|string|max:80',
             'nro_control' => 'nullable|string|max:80',
             'observacion' => 'nullable|string|max:2000',
+            'factura_imagen' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
             'items' => 'required|array|min:1',
             'items.*.nuevo' => 'required|boolean',
             'items.*.codigo' => 'nullable|string|max:30',
@@ -432,6 +634,18 @@ class CompraController extends Controller
             'nro_control' => $data['nro_control'] ?? null,
             'observacion' => $data['observacion'] ?? null,
         ];
+    }
+
+    private function storeInvoiceImage(UploadedFile $file): string
+    {
+        $directory = 'purchases/invoices/'.(int) auth()->user()->company_id;
+        $path = $file->storeAs($directory, Str::uuid().'.'.$file->extension(), 'local');
+
+        if (! $path) {
+            throw new RuntimeException('No se pudo guardar la imagen de la factura.');
+        }
+
+        return $path;
     }
 
     private function replacePurchaseItems($db, int $purchaseId, array $items, $now): void

@@ -64,3 +64,18 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## OCR de facturas de compra
+
+La lectura de facturas ofrece Azure AI Document Intelligence y Gemini desde Google AI Studio. Configura únicamente el servicio que vayas a usar:
+
+```dotenv
+AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT=https://<recurso>.cognitiveservices.azure.com
+AZURE_DOCUMENT_INTELLIGENCE_KEY=<clave-del-recurso>
+GEMINI_API_KEY=<clave-de-google-ai-studio>
+GEMINI_MODEL=gemini-4-hydrogen
+```
+
+Las facturas enviadas a Gemini se transmiten a Google para su análisis. En el nivel gratuito, Google puede usar los datos enviados para mejorar sus productos; revisa las condiciones vigentes de tu cuenta antes de procesar documentos sensibles. La integración solicita `store: false` para no conservar interacciones en la API, pero esto no evita que apliquen las políticas del servicio. En cualquier caso, la imagen se conserva en el disco local privado de la aplicación junto con la compra, dentro de `storage/app/purchases/invoices`, y solo se muestra a usuarios autorizados. Aplica las migraciones de la conexión de empresa antes de habilitar el módulo. Para tomar fotos desde la cámara del teléfono, la aplicación debe servirse por HTTPS.
+
+Si se cambia `GEMINI_MODEL`, actualiza el valor en `.env` y limpia o reconstruye la caché de configuración de Laravel (`php artisan config:clear` o el comando de caché que use el despliegue). La integración usa `gemini-4-hydrogen` por defecto y reintenta hasta dos veces las respuestas HTTP 503.

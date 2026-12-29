@@ -801,7 +801,7 @@ class CompraController extends Controller
                     $db->table('ARTDEPOS')->insert([
                         'CODIGO' => $codigo,
                         'CDEPOS' => $purchase->CDEPOS,
-                        'NOMBRE' => $productItems->first()->descripcion,
+                        'NOMBRE' => mb_substr($productItems->first()->descripcion, 0, 30, 'UTF-8'),
                         'EUNIDAD' => $cantidad,
                         'ECAJA' => $artDeposUnits ?? 0,
                         'RESERVA' => 0,

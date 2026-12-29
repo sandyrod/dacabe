@@ -120,7 +120,7 @@ class GeminiInvoiceOcr
             throw new RuntimeException('Gemini no completó el análisis de la factura.');
         }
 
-        $output = $response->json('output_text');
+        $output = $this->outputText($response->json());
         if (! is_string($output) || trim($output) === '') {
             throw new RuntimeException('Gemini devolvió una respuesta vacía o no válida.');
         }
@@ -154,6 +154,40 @@ class GeminiInvoiceOcr
         }
 
         return $extracted;
+    }
+
+    private function outputText($payload): ?string
+    {
+        if (!is_array($payload)) {
+            return null;
+        }
+
+        $steps = $payload['steps'] ?? null;
+        if (is_array($steps)) {
+            for ($i = count($steps) - 1; $i >= 0; $i--) {
+                $step = $steps[$i];
+                if (!is_array($step) || ($step['type'] ?? null) !== 'model_output') {
+                    continue;
+                }
+
+                $blocks = $step['content'] ?? null;
+                if (!is_array($blocks)) {
+                    return null;
+                }
+                $parts = [];
+                for ($j = count($blocks) - 1; $j >= 0; $j--) {
+                    $block = $blocks[$j];
+                    if (!is_array($block) || ($block['type'] ?? null) !== 'text' || !is_string($block['text'] ?? null)) {
+                        break;
+                    }
+                    array_unshift($parts, $block['text']);
+                }
+
+                return implode('', $parts);
+            }
+        }
+
+        return is_string($payload['output_text'] ?? null) ? $payload['output_text'] : null;
     }
 
     private function retryAfterSeconds($response): ?int

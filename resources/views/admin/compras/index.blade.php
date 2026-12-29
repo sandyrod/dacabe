@@ -62,6 +62,7 @@
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
+                <small>Si seleccionaste fotos, vuelve a seleccionarlas antes de guardar.</small>
             </div>
         @endif
 
@@ -215,15 +216,23 @@
                                             <th style="width: 120px">Cantidad</th>
                                             <th style="width: 130px">Unid./caja</th>
                                             <th style="width: 150px">Costo unitario</th>
+                                            <th style="width: 110px">IVA %</th>
                                             <th style="width: 45px"></th>
                                         </tr>
                                     </thead>
                                     <tbody id="purchase-items-body">
-                                        <tr id="empty-items-row"><td colspan="5" class="text-center text-muted py-4">Aún no has añadido productos.</td></tr>
+                                        <tr id="empty-items-row"><td colspan="6" class="text-center text-muted py-4">Aún no has añadido productos.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="small text-muted">El costo unitario es opcional y se guarda como referencia de compra.</div>
+                            <div class="small text-muted">El costo unitario es sin IVA y es opcional.</div>
+                            <div class="text-right mt-3" aria-live="polite">
+                                <div>Ítems: <strong id="purchase-total-items">0</strong></div>
+                                <div>Base: <strong id="purchase-total-base">0,00</strong></div>
+                                <div>IVA: <strong id="purchase-total-iva">0,00</strong></div>
+                                <div>Total: <strong id="purchase-total-amount">0,00</strong></div>
+                                <div id="purchase-total-warning" class="text-warning d-none">Total incompleto: faltan costos o tasas de IVA.</div>
+                            </div>
                         </div>
                         <div class="card-footer d-flex justify-content-between align-items-center flex-wrap">
                             <span class="text-muted small"><i class="fas fa-info-circle mr-1"></i> La compra quedará pendiente hasta confirmar su recepción.</span>
@@ -338,8 +347,15 @@
                                 </select>
                             </div>
                             <div class="form-group col-md-3">
-                                <label for="new-IMPUEST">Impuesto %</label>
-                                <input id="new-IMPUEST" type="number" min="0" step="0.01" class="form-control">
+                                <label for="new-tax-type">IVA</label>
+                                <select id="new-tax-type" class="form-control">
+                                    <option value="taxed">Gravado</option>
+                                    <option value="exempt">Exento</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label for="new-IMPUEST">IVA %</label>
+                                <input id="new-IMPUEST" type="number" min="0.0001" max="999999" step="0.0001" value="16" class="form-control" required>
                             </div>
                             <div class="form-group col-md-3">
                                 <label for="new-BASE1">Precio base 1</label>
@@ -352,6 +368,18 @@
                             <div class="form-group col-md-3">
                                 <label for="new-SMIN">Stock mínimo</label>
                                 <input id="new-SMIN" type="number" min="0" step="0.001" class="form-control">
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label for="new-photo">Foto del producto</label>
+                                <input id="new-photo" type="file" accept="image/jpeg,image/png,image/webp" class="form-control-file">
+                                <small class="form-text text-muted">JPG, PNG o WebP, máximo 10 MB.</small>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <div class="custom-control custom-switch">
+                                    <input type="checkbox" class="custom-control-input" id="new-apliccom">
+                                    <label class="custom-control-label" for="new-apliccom">Aplica % comisión</label>
+                                </div>
+                                <input id="new-comision" type="number" min="0" max="100" step="0.01" value="0" class="form-control" readonly aria-label="Porcentaje de comisión">
                             </div>
                         </div>
                     </div>
@@ -388,7 +416,8 @@
                     producto: item.producto || {},
                     cantidad: item.cantidad || 1,
                     unidades_caja: item.unidades_caja || '',
-                    costo_unitario: item.costo_unitario == null ? '' : item.costo_unitario
+                    costo_unitario: item.costo_unitario == null ? '' : item.costo_unitario,
+                    iva_porcentaje: item.iva_porcentaje == null ? '' : item.iva_porcentaje
                 };
             });
 
@@ -532,6 +561,31 @@
                 return input;
             }
 
+            function updateTotals() {
+                let base = 0;
+                let iva = 0;
+                let incomplete = false;
+                items.forEach(function (item) {
+                    if (item.costo_unitario === '' || item.costo_unitario == null || item.cantidad === '' || item.cantidad == null) {
+                        incomplete = true;
+                        return;
+                    }
+                    const lineBase = Number(item.cantidad) * Number(item.costo_unitario);
+                    base += lineBase;
+                    if (item.iva_porcentaje === '' || item.iva_porcentaje == null) incomplete = true;
+                    else iva += lineBase * Number(item.iva_porcentaje) / 100;
+                });
+                const round = function (value) { return Math.round((value + Number.EPSILON) * 100) / 100; };
+                base = round(base);
+                iva = round(iva);
+                const format = function (value) { return value.toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+                document.getElementById('purchase-total-items').textContent = items.length;
+                document.getElementById('purchase-total-base').textContent = format(base);
+                document.getElementById('purchase-total-iva').textContent = format(iva);
+                document.getElementById('purchase-total-amount').textContent = format(base + iva);
+                document.getElementById('purchase-total-warning').classList.toggle('d-none', !incomplete);
+            }
+
             function renderItems() {
                 const body = document.getElementById('purchase-items-body');
                 body.replaceChildren();
@@ -539,11 +593,12 @@
                 if (!items.length) {
                     const row = document.createElement('tr');
                     const cell = document.createElement('td');
-                    cell.colSpan = 5;
+                    cell.colSpan = 6;
                     cell.className = 'text-center text-muted py-4';
                     cell.textContent = 'Aún no has añadido productos.';
                     row.appendChild(cell);
                     body.appendChild(row);
+                    updateTotals();
                     return;
                 }
 
@@ -574,6 +629,15 @@
                         Object.keys(item.producto).forEach(function (field) {
                             productCell.appendChild(hiddenInput('items[' + index + '][producto][' + field + ']', item.producto[field]));
                         });
+                        if (!item.photoInput) {
+                            item.photoInput = document.createElement('input');
+                            item.photoInput.type = 'file';
+                            item.photoInput.accept = 'image/jpeg,image/png,image/webp';
+                            item.photoInput.className = 'form-control-file mt-1';
+                        }
+                        item.photoInput.name = 'items[' + index + '][producto][foto]';
+                        item.photoInput.setAttribute('aria-label', 'Foto de ' + productDescription);
+                        productCell.appendChild(item.photoInput);
                     } else {
                         productCell.appendChild(hiddenInput('items[' + index + '][codigo]', item.codigo));
                         productCell.appendChild(hiddenInput('items[' + index + '][descripcion]', item.descripcion));
@@ -590,9 +654,18 @@
                         input.setAttribute('aria-label', label);
                         input.step = step;
                         input.min = minimum;
+                        if (property === 'iva_porcentaje') input.max = '999999';
                         input.value = item[property] === undefined ? '' : item[property];
                         input.required = Boolean(required);
-                        input.addEventListener('input', function () { item[property] = input.value; });
+                        input.addEventListener('input', function () {
+                            item[property] = input.value;
+                            if (property === 'iva_porcentaje' && item.nuevo) {
+                                item.producto.IMPUEST = input.value;
+                                const field = productCell.querySelector('input[name$="[producto][IMPUEST]"]');
+                                if (field) field.value = input.value;
+                            }
+                            updateTotals();
+                        });
                         cell.appendChild(input);
                         row.appendChild(cell);
                     }
@@ -600,6 +673,7 @@
                     addNumericCell('cantidad', 'Cantidad', '0.001', '0.001', true);
                     addNumericCell('unidades_caja', 'Unidades por caja', '1', '1');
                     addNumericCell('costo_unitario', 'Costo unitario', '0.0001', '0');
+                    addNumericCell('iva_porcentaje', 'Porcentaje de IVA', '0.0001', '0');
 
                     const removeCell = document.createElement('td');
                     const remove = document.createElement('button');
@@ -611,6 +685,7 @@
                         items.splice(index, 1);
                         renderItems();
                     });
+                    updateTotals();
                     removeCell.appendChild(remove);
                     row.appendChild(removeCell);
                     body.appendChild(row);
@@ -683,6 +758,7 @@
                     cantidad: invoiceItem.cantidad == null ? '' : invoiceItem.cantidad,
                     unidades_caja: product.unipaq == null ? '' : product.unipaq,
                     costo_unitario: invoiceItem.costo_unitario == null ? '' : invoiceItem.costo_unitario,
+                    iva_porcentaje: product.iva_porcentaje == null ? '' : product.iva_porcentaje,
                     codigoProveedor: invoiceItem.codigo_proveedor || '',
                     descripcionFactura: invoiceItem.descripcion || '',
                     invoiceImport: true
@@ -703,7 +779,8 @@
                         codigo: selection.codigo || selection.id,
                         descripcion: selection.descripcion || selection.text,
                         ultimo: selection.ultimo,
-                        unipaq: selection.unipaq
+                        unipaq: selection.unipaq,
+                        iva_porcentaje: selection.iva_porcentaje
                     };
                     if (invoiceItem.codigo_proveedor) {
                         const response = await fetch(associateProductUrl + '/' + analyzedSupplierId + '/productos', {
@@ -888,7 +965,8 @@
                     descripcion: descripcion,
                     cantidad: 1,
                     unidades_caja: product.unipaq == null ? '' : product.unipaq,
-                    costo_unitario: product.ultimo == null ? '' : product.ultimo
+                    costo_unitario: product.ultimo == null ? '' : product.ultimo,
+                    iva_porcentaje: product.iva_porcentaje == null ? '' : product.iva_porcentaje
                 });
                 renderItems();
             }
@@ -922,6 +1000,19 @@
                 $('#product-search').val(null).trigger('change');
             });
 
+            const taxType = document.getElementById('new-tax-type');
+            const taxRate = document.getElementById('new-IMPUEST');
+            taxType.addEventListener('change', function () {
+                taxRate.readOnly = this.value === 'exempt';
+                taxRate.value = this.value === 'exempt' ? '0' : '16';
+                taxRate.min = this.value === 'exempt' ? '0' : '0.0001';
+            });
+            document.getElementById('new-apliccom').addEventListener('change', function () {
+                const commission = document.getElementById('new-comision');
+                commission.readOnly = !this.checked;
+                if (!this.checked) commission.value = '0';
+            });
+
             document.getElementById('new-product-form').addEventListener('submit', function (event) {
                 event.preventDefault();
                 const product = {};
@@ -929,15 +1020,29 @@
                     product[field] = document.getElementById('new-' + field).value.trim();
                 });
                 product.APLICDES = 0;
+                product.comision = document.getElementById('new-comision').value;
+                const photoInput = document.getElementById('new-photo');
+                let selectedPhoto = null;
+                if (photoInput.files.length) {
+                    selectedPhoto = photoInput;
+                    const replacement = photoInput.cloneNode();
+                    photoInput.parentNode.replaceChild(replacement, photoInput);
+                    selectedPhoto.removeAttribute('id');
+                }
                 items.push({
                     nuevo: true,
                     producto: product,
+                    photoInput: selectedPhoto,
+                    iva_porcentaje: product.IMPUEST,
                     cantidad: 1,
                     unidades_caja: '',
                     costo_unitario: ''
                 });
                 renderItems();
                 this.reset();
+                taxRate.readOnly = false;
+                taxRate.min = '0.0001';
+                document.getElementById('new-comision').readOnly = true;
                 $('#product-modal').modal('hide');
             });
 

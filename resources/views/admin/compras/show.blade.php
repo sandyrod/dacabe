@@ -46,7 +46,7 @@
                         <div class="table-responsive">
                             <table class="table table-bordered table-sm mb-0">
                                 <thead class="thead-light">
-                                    <tr><th>Código</th><th>Descripción</th><th class="text-right">Cantidad</th><th class="text-right">Costo unitario</th></tr>
+                                    <tr><th>Código</th><th>Descripción</th><th class="text-right">Cantidad</th><th class="text-right">Costo unitario sin IVA</th><th class="text-right">IVA %</th></tr>
                                 </thead>
                                 <tbody>
                                     @foreach ($items as $item)
@@ -55,10 +55,18 @@
                                             <td>{{ $item->descripcion }}</td>
                                             <td class="text-right">{{ number_format((float) $item->cantidad, 3, ',', '.') }}</td>
                                             <td class="text-right">{{ $item->costo_unitario === null ? '—' : number_format((float) $item->costo_unitario, 4, ',', '.') }}</td>
+                                            <td class="text-right">{{ $item->iva_porcentaje === null ? '—' : number_format((float) $item->iva_porcentaje, 4, ',', '.') }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
+                        </div>
+                        <div class="text-right mt-3">
+                            <div>Ítems: <strong>{{ $totals['items'] }}</strong></div>
+                            <div>Base: <strong>{{ $purchase->moneda }} {{ number_format($totals['base'], 2, ',', '.') }}</strong></div>
+                            <div>IVA: <strong>{{ $purchase->moneda }} {{ number_format($totals['iva'], 2, ',', '.') }}</strong></div>
+                            <div>Total: <strong>{{ $purchase->moneda }} {{ number_format($totals['total'], 2, ',', '.') }}</strong></div>
+                            @if ($totals['incomplete'])<div class="text-warning">Total incompleto: faltan costos o tasas de IVA.</div>@endif
                         </div>
                         @if ($purchase->observacion)
                             <div class="mt-3"><div class="purchase-meta">Observación</div>{{ $purchase->observacion }}</div>

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\GeminiRateLimitException;
 use App\Http\Controllers\Controller;
+use App\Models\InvenInformacion;
 use App\Models\OrderInven;
 use App\Services\AzureInvoiceOcr;
 use App\Services\GeminiInvoiceOcr;
+use App\Support\PurchaseTotals;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -114,7 +116,9 @@ class CompraController extends Controller
 
         $items = $db->table('compra_detalles')->where('compra_id', $id)->orderBy('id')->get();
 
-        return view('admin.compras.show', compact('purchase', 'items'));
+        $totals = PurchaseTotals::calculate($items);
+
+        return view('admin.compras.show', compact('purchase', 'items', 'totals'));
     }
 
     public function analyzeInvoice(Request $request, AzureInvoiceOcr $azureOcr, GeminiInvoiceOcr $geminiOcr)
@@ -155,13 +159,32 @@ class CompraController extends Controller
                 'message' => $message,
                 'retry_after_seconds' => $retryAfter,
             ], 429, $headers);
-        } catch (ConnectionException|RuntimeException $exception) {
+        } catch (ConnectionException $exception) {
+            report($exception);
+
+            return response()->json([
+                'message' => 'No se pudo conectar con el servicio de IA o se agotó el tiempo de espera. Verifica la conexión del servidor e intenta nuevamente.',
+            ], 502);
+        } catch (RuntimeException $exception) {
             report($exception);
             $providerName = $data['ocr_provider'] === 'gemini' ? 'Gemini' : 'Azure';
             $status = $exception->getCode() > 0 ? ' (HTTP '.$exception->getCode().')' : '';
-            $message = $providerName === 'Gemini' && $exception->getCode() === 503
-                ? 'IA no está disponible temporalmente (HTTP 503). Intenta nuevamente en unos minutos.'
-                : 'No se pudo analizar la factura con IA'.$status.'. Puedes completar los datos manualmente. '. $exception->getCode();
+            if ($providerName === 'Gemini' && $exception->getCode() === 503) {
+                $message = 'IA no está disponible temporalmente (HTTP 503). Intenta nuevamente en unos minutos.';
+            } elseif (in_array($exception->getMessage(), [
+                'Gemini API no está configurado.',
+                'El modelo de Gemini configurado no es válido.',
+                'Gemini no completó el análisis de la factura.',
+                'Gemini devolvió una respuesta vacía o no válida.',
+                'Gemini devolvió datos que no son JSON válido.',
+                'Gemini devolvió una estructura de factura no válida.',
+                'Gemini devolvió una línea de producto no válida.',
+                'Azure AI Document Intelligence no está configurado.',
+            ], true)) {
+                $message = $exception->getMessage();
+            } else {
+                $message = 'No se pudo analizar la factura con '.$providerName.$status.'. Revisa el registro del servidor o completa los datos manualmente.';
+            }
 
             return response()->json([
                 'message' => $message,
@@ -189,7 +212,7 @@ class CompraController extends Controller
                 : null;
             $product = $mapping
                 ? (new OrderInven())->where('CODIGO', $mapping->codigo_inven)
-                    ->first(['CODIGO', 'DESCR', 'ULTIMO', 'UNIPAQ'])
+                    ->first(['CODIGO', 'DESCR', 'ULTIMO', 'UNIPAQ', 'IMPUEST'])
                 : null;
 
             $item['producto_inven'] = $product ? [
@@ -197,6 +220,7 @@ class CompraController extends Controller
                 'descripcion' => $product->DESCR,
                 'ultimo' => $product->ULTIMO,
                 'unipaq' => $product->UNIPAQ,
+                'iva_porcentaje' => $product->IMPUEST,
             ] : null;
 
             return $item;
@@ -218,7 +242,7 @@ class CompraController extends Controller
 
         $product = (new OrderInven())
             ->where('CODIGO', $data['codigo_inven'])
-            ->first(['CODIGO', 'DESCR', 'ULTIMO', 'UNIPAQ']);
+            ->first(['CODIGO', 'DESCR', 'ULTIMO', 'UNIPAQ', 'IMPUEST']);
         if (! $product) {
             throw ValidationException::withMessages([
                 'codigo_inven' => 'Selecciona un producto válido del inventario.',
@@ -246,6 +270,7 @@ class CompraController extends Controller
                 'descripcion' => $product->DESCR,
                 'ultimo' => $product->ULTIMO,
                 'unipaq' => $product->UNIPAQ,
+                'iva_porcentaje' => $product->IMPUEST,
             ],
         ]);
     }
@@ -289,6 +314,7 @@ class CompraController extends Controller
                     'cantidad' => $item->cantidad,
                     'unidades_caja' => $item->unidades_caja,
                     'costo_unitario' => $item->costo_unitario,
+                    'iva_porcentaje' => $item->iva_porcentaje,
                 ];
             })
             ->values()
@@ -315,7 +341,9 @@ class CompraController extends Controller
 
         $items = $db->table('compra_detalles')->where('compra_id', $id)->orderBy('id')->get();
 
-        return view('admin.compras.print', compact('purchase', 'items'));
+        $totals = PurchaseTotals::calculate($items);
+
+        return view('admin.compras.print', compact('purchase', 'items', 'totals'));
     }
 
     private function purchaseFormData(): array
@@ -345,7 +373,7 @@ class CompraController extends Controller
             })
             ->orderBy('DESCR')
             ->limit(20)
-            ->get(['CODIGO', 'DESCR', 'ALTERNO', 'ULTIMO', 'UNIPAQ']);
+            ->get(['CODIGO', 'DESCR', 'ALTERNO', 'ULTIMO', 'UNIPAQ', 'IMPUEST']);
 
         return response()->json([
             'results' => $products->map(function ($product) {
@@ -356,6 +384,7 @@ class CompraController extends Controller
                     'descripcion' => $product->DESCR,
                     'ultimo' => $product->ULTIMO,
                     'unipaq' => $product->UNIPAQ,
+                    'iva_porcentaje' => $product->IMPUEST,
                 ];
             }),
         ]);
@@ -416,10 +445,11 @@ class CompraController extends Controller
         $imagePath = $request->file('factura_imagen')
             ? $this->storeInvoiceImage($request->file('factura_imagen'))
             : null;
+        $productImagePaths = [];
 
         try {
-            $purchaseId = $db->transaction(function () use ($data, $db, $imagePath) {
-                $items = $this->preparePurchaseItems($data['items']);
+            $purchaseId = $db->transaction(function () use ($data, $db, $imagePath, &$productImagePaths) {
+                $items = $this->preparePurchaseItems($data['items'], $productImagePaths);
                 $now = now();
                 $purchaseId = $db->table('compras')->insertGetId(array_merge(
                     $this->purchaseHeader($data),
@@ -437,6 +467,7 @@ class CompraController extends Controller
                 return $purchaseId;
             });
         } catch (Throwable $exception) {
+            $this->cleanupProductImages($productImagePaths);
             if ($imagePath && ! Storage::disk('local')->delete($imagePath)) {
                 report(new RuntimeException('No se pudo limpiar la imagen tras fallar el registro de compra.'));
             }
@@ -454,14 +485,15 @@ class CompraController extends Controller
         $newImagePath = $request->file('factura_imagen')
             ? $this->storeInvoiceImage($request->file('factura_imagen'))
             : null;
+        $productImagePaths = [];
 
         try {
-            $oldImagePath = $db->transaction(function () use ($data, $db, $id, $newImagePath) {
+            $oldImagePath = $db->transaction(function () use ($data, $db, $id, $newImagePath, &$productImagePaths) {
                 $purchase = $db->table('compras')->where('id', $id)->lockForUpdate()->first();
                 abort_if(!$purchase, 404);
                 abort_if($purchase->estado !== 'pendiente', 409, 'Solo se pueden modificar compras pendientes.');
 
-                $items = $this->preparePurchaseItems($data['items']);
+                $items = $this->preparePurchaseItems($data['items'], $productImagePaths);
                 $now = now();
                 $oldImagePath = $purchase->factura_imagen_path;
                 $header = $this->purchaseHeader($data);
@@ -477,6 +509,7 @@ class CompraController extends Controller
                 return $oldImagePath;
             });
         } catch (Throwable $exception) {
+            $this->cleanupProductImages($productImagePaths);
             if ($newImagePath && ! Storage::disk('local')->delete($newImagePath)) {
                 report(new RuntimeException('No se pudo limpiar la imagen tras fallar la actualización de compra.'));
             }
@@ -512,6 +545,7 @@ class CompraController extends Controller
 
     private function validatedPurchaseData(Request $request, bool $allowInactiveSupplier = false): array
     {
+        $validatedProducts = [];
         $validator = Validator::make($request->all(), [
             'proveedor_id' => 'required|integer',
             'CDEPOS' => 'required|string|max:30',
@@ -529,11 +563,12 @@ class CompraController extends Controller
             'items.*.cantidad' => 'required|numeric|gt:0|max:999999999',
             'items.*.unidades_caja' => 'nullable|integer|gte:1|max:999999999',
             'items.*.costo_unitario' => 'nullable|numeric|gte:0|max:999999999',
+            'items.*.iva_porcentaje' => 'nullable|numeric|gte:0|max:999999',
             'items.*.producto' => 'nullable|array',
         ]);
 
-        $validator->after(function ($validator) use ($request) {
-            $submittedItems = $request->input('items', []);
+        $validator->after(function ($validator) use ($request, &$validatedProducts) {
+            $submittedItems = $request->all()['items'] ?? [];
             if (!is_array($submittedItems)) {
                 return;
             }
@@ -557,10 +592,15 @@ class CompraController extends Controller
                         'BASE2' => 'nullable|numeric|gte:0|max:999999999',
                         'SMIN' => 'nullable|numeric|gte:0|max:999999999',
                         'APLICDES' => 'nullable|boolean',
+                        'comision' => 'nullable|numeric|gte:0|max:100',
+                        'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:10240',
                     ]);
 
                     foreach ($productValidator->errors()->all() as $message) {
                         $validator->errors()->add("items.{$index}.producto", $message);
+                    }
+                    if (!$productValidator->fails()) {
+                        $validatedProducts[$index] = $productValidator->validated();
                     }
                 } elseif (empty($item['codigo'])) {
                     $validator->errors()->add("items.{$index}.codigo", 'Selecciona un producto válido.');
@@ -569,6 +609,9 @@ class CompraController extends Controller
         });
 
         $data = $validator->validate();
+        foreach ($validatedProducts as $index => $product) {
+            $data['items'][$index]['producto'] = $product;
+        }
         $data['moneda'] = strtoupper(trim($data['moneda']));
         $db = DB::connection('company');
 
@@ -586,7 +629,7 @@ class CompraController extends Controller
         return $data;
     }
 
-    private function preparePurchaseItems(array $items): array
+    private function preparePurchaseItems(array $items, array &$productImagePaths = []): array
     {
         $prepared = [];
 
@@ -607,11 +650,27 @@ class CompraController extends Controller
                 $productFields = [];
                 foreach (['ALTERNO', 'DUNIMEDD', 'CGRUPO', 'IMPUEST', 'BASE1', 'BASE2', 'SMIN', 'APLICDES'] as $field) {
                     if (array_key_exists($field, $product) && $product[$field] !== '' && $product[$field] !== null) {
-                        $productFields[$field] = $product[$field];
+                        $productFields[$field] = $field === 'APLICDES' ? (int) $product[$field] : $product[$field];
                     }
+                }
+                if (!empty($product['foto'])) {
+                    $path = Storage::disk('local')->putFile('public/products', $product['foto']);
+                    if (!$path) {
+                        throw new RuntimeException('No se pudo guardar la foto del producto.');
+                    }
+                    $productImagePaths[] = $path;
+                    $productFields['FOTO'] = basename($path);
                 }
                 if ($productFields) {
                     (new OrderInven())->where('CODIGO', $product['CODIGO'])->update($productFields);
+                }
+                if (isset($product['comision']) && $product['comision'] !== '') {
+                    (new InvenInformacion())->saveDetails($product['CODIGO'], (object) [
+                        'observaciones' => null,
+                        'stock_minimo' => null,
+                        'descuento' => null,
+                        'comision' => $product['comision'],
+                    ]);
                 }
 
                 $codigo = $product['CODIGO'];
@@ -633,10 +692,20 @@ class CompraController extends Controller
                 'cantidad' => $item['cantidad'],
                 'unidades_caja' => $item['unidades_caja'] ?? null,
                 'costo_unitario' => $item['costo_unitario'] ?? null,
+                'iva_porcentaje' => $item['iva_porcentaje'] ?? null,
             ];
         }
 
         return $prepared;
+    }
+
+    private function cleanupProductImages(array $paths): void
+    {
+        foreach ($paths as $path) {
+            if (!Storage::disk('local')->delete($path)) {
+                report(new RuntimeException('No se pudo limpiar la foto del producto tras fallar la compra.'));
+            }
+        }
     }
 
     private function purchaseHeader(array $data): array

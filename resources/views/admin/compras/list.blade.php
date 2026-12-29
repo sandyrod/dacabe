@@ -155,6 +155,9 @@
                                         @endif
                                     </td>
                                     <td class="purchase-actions">
+                                        <a href="{{ route('admin.compras.show', $compra->id) }}" class="btn btn-sm btn-outline-info" title="Consultar compra" aria-label="Consultar compra">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
                                         <a href="{{ route('admin.compras.print', $compra->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" title="Imprimir compra" aria-label="Imprimir compra">
                                             <i class="fas fa-print"></i>
                                         </a>

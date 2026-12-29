@@ -12,6 +12,13 @@
         .purchase-supplier-group { flex-wrap: nowrap; }
         .purchase-supplier-group > .select2-container--bootstrap4 { flex: 1 1 0; min-width: 0; width: 1% !important; }
         .purchase-supplier-group > .input-group-append { flex: 0 0 auto; }
+        .supplier-selection-panel { background: linear-gradient(120deg, #f3f8ff, #eef4ff); border-left: 5px solid #2563eb; border-bottom: 1px solid #dbeafe; }
+        .supplier-selection-heading { display: flex; align-items: center; gap: .9rem; margin-bottom: 1rem; }
+        .supplier-selection-icon { display: grid; place-items: center; width: 44px; height: 44px; flex: 0 0 44px; color: #fff; background: #2563eb; border-radius: 13px; box-shadow: 0 4px 10px rgba(37, 99, 235, .2); }
+        .supplier-selection-title { color: #1e3a8a; font-size: 1.05rem; font-weight: 700; margin: 0; }
+        .supplier-selection-help { color: #64748b; font-size: .9rem; margin: .2rem 0 0; }
+        .supplier-selection-panel label { color: #334155; font-weight: 700; }
+        .supplier-selection-panel .form-control, .supplier-selection-panel .input-group-append .btn { min-height: 44px; }
         .purchase-label { color: #64748b; font-size: .78rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
         .purchase-stat { border-left: 4px solid #2563eb; }
         .purchase-stat.pending { border-left-color: #f59e0b; }
@@ -20,6 +27,15 @@
         #purchase-items td { vertical-align: middle; }
         .supplier-actions { white-space: nowrap; }
         .table td { vertical-align: middle; }
+        .invoice-upload-preview { display: none; margin-top: .75rem; max-height: 220px; max-width: 100%; object-fit: contain; }
+        .invoice-analysis-status { display: flex; align-items: flex-start; gap: .75rem; padding: .85rem 1rem; margin-top: .75rem; border: 1px solid; border-radius: .75rem; font-size: .9rem; line-height: 1.5; animation: invoice-status-enter .2s ease-out; }
+        .invoice-analysis-status-icon { flex: 0 0 auto; margin-top: .1rem; font-size: 1.05rem; }
+        .invoice-analysis-status.is-info, .invoice-analysis-status.is-loading { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+        .invoice-analysis-status.is-success { color: #047857; background: #ecfdf5; border-color: #a7f3d0; }
+        .invoice-analysis-status.is-error { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+        .analyze-invoice-button:disabled { cursor: wait; opacity: .8; }
+        @keyframes invoice-status-enter { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+        #ocr-items-table td { vertical-align: middle; }
         @media (max-width: 767.98px) {
             #purchase-items { min-width: 720px; }
         }
@@ -46,6 +62,7 @@
                         <li>{{ $error }}</li>
                     @endforeach
                 </ul>
+                <small>Si seleccionaste fotos, vuelve a seleccionarlas antes de guardar.</small>
             </div>
         @endif
 
@@ -58,35 +75,80 @@
                             <span class="text-muted small">Las existencias cambian al confirmar la recepción.</span>
                         </div>
                     </div>
-                    <form method="POST" action="{{ isset($purchase) && $purchase ? route('admin.compras.update', $purchase->id) : route('admin.compras.store') }}" id="purchase-form">
+                    <form method="POST" enctype="multipart/form-data" action="{{ isset($purchase) && $purchase ? route('admin.compras.update', $purchase->id) : route('admin.compras.store') }}" id="purchase-form">
                         @csrf
                         @if (isset($purchase) && $purchase)
                             @method('PUT')
                         @endif
-                        <div class="card-body">
-                            <div class="row">
-                                <div class="form-group col-lg-7">
-                                    <label for="proveedor_id">Proveedor <span class="text-danger">*</span></label>
-                                    <div class="input-group purchase-supplier-group">
-                                        <select name="proveedor_id" id="proveedor_id" class="form-control" required>
-                                            <option value="">Selecciona un proveedor</option>
-                                            @foreach ($proveedores as $proveedor)
-                                                @if ($proveedor->activo || (isset($purchase) && $purchase && (int) $purchase->proveedor_id === (int) $proveedor->id))
+                        <div class="card-body supplier-selection-panel">
+                            <div class="supplier-selection-heading">
+                                <span class="supplier-selection-icon" aria-hidden="true"><i class="fas fa-store"></i></span>
+                                <div>
+                                    <div class="d-flex align-items-center flex-wrap">
+                                        <h4 class="supplier-selection-title">1. Selecciona el proveedor</h4>
+                                        <span class="badge badge-primary badge-pill ml-2">Requerido</span>
+                                    </div>
+                                    <p id="supplier-selection-help" class="supplier-selection-help">Selecciona el proveedor de esta compra.</p>
+                                </div>
+                            </div>
+                            <div class="form-group mb-0">
+                                <label for="proveedor_id">Proveedor <span class="text-danger">*</span></label>
+                                <div class="input-group purchase-supplier-group">
+                                    <select name="proveedor_id" id="proveedor_id" class="form-control" aria-describedby="supplier-selection-help" required>
+                                        <option value="">Selecciona un proveedor</option>
+                                        @foreach ($proveedores as $proveedor)
+                                            @if ($proveedor->activo || (isset($purchase) && $purchase && (int) $purchase->proveedor_id === (int) $proveedor->id))
                                                 <option value="{{ $proveedor->id }}" {{ (string) old('proveedor_id', $purchase->proveedor_id ?? '') === (string) $proveedor->id ? 'selected' : '' }}>
                                                     {{ $proveedor->nombre }}{{ $proveedor->rif ? ' · ' . $proveedor->rif : '' }}
                                                 </option>
-                                                @endif
-                                            @endforeach
-                                        </select>
-                                        <div class="input-group-append">
-                                            <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#supplier-modal" title="Crear proveedor">
-                                                <i class="fas fa-plus"></i><span class="d-none d-md-inline"> Proveedor</span>
-                                            </button>
-                                        </div>
+                                            @endif
+                                        @endforeach
+                                    </select>
+                                    <div class="input-group-append">
+                                        <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#supplier-modal" title="Crear proveedor">
+                                            <i class="fas fa-plus"></i><span class="d-none d-md-inline"> Proveedor</span>
+                                        </button>
                                     </div>
-                                    @error('proveedor_id')<small class="text-danger">{{ $message }}</small>@enderror
                                 </div>
-                                <div class="form-group col-lg-5">
+                                @error('proveedor_id')<small class="text-danger">{{ $message }}</small>@enderror
+                            </div>
+                        </div>
+                        <div class="card-body border-bottom bg-light d-none">
+                            <div class="font-weight-bold mb-2"><i class="fas fa-camera text-primary mr-1"></i> Leer factura del proveedor</div>
+                            <div class="form-row align-items-end">
+                                <div class="form-group col-md-8 mb-2">
+                                    <label for="invoice-image-input">Tomar foto o seleccionar imagen</label>
+                                    <input type="file" name="factura_imagen" id="invoice-image-input" class="form-control-file" accept="image/jpeg,image/png,image/webp" capture="environment">
+                                    <small class="form-text text-muted">JPG, PNG o WebP, máximo 10 MB. La imagen se guardará con la compra.</small>
+                                </div>
+                                <div class="form-group col-md-4 mb-2">
+                                    <button type="button" data-ocr-provider="azure" class="analyze-invoice-button btn btn-outline-primary btn-block mb-2 d-none">
+                                        <i class="fas fa-magic mr-1"></i> Analizar con Azure
+                                    </button>
+                                    <button type="button" data-ocr-provider="gemini" class="analyze-invoice-button btn btn-outline-info btn-block">
+                                        <i class="fas fa-magic mr-1"></i> Analizar con IA
+                                    </button>
+                                    <small class="form-text text-muted">Al usar IA, la imagen se envía al servidor para su análisis; revisa sus condiciones de privacidad antes de procesar facturas sensibles.</small>
+                                </div>
+                            </div>
+                            <div id="invoice-analysis-status" class="invoice-analysis-status d-none" role="status" aria-live="polite" aria-atomic="true">
+                                <i class="invoice-analysis-status-icon fas fa-info-circle" aria-hidden="true"></i>
+                                <span id="invoice-analysis-status-message"></span>
+                            </div>
+                            <img id="invoice-upload-preview" class="invoice-upload-preview" alt="Vista previa de la factura seleccionada">
+                            <div id="ocr-unmatched-container" class="table-responsive mt-3 d-none">
+                                <div class="font-weight-bold mb-2">Productos que requieren asociación</div>
+                                <table class="table table-sm table-bordered bg-white mb-0" id="ocr-items-table">
+                                    <thead class="thead-light">
+                                        <tr><th>Código proveedor</th><th>Descripción detectada</th><th>Producto en INVEN</th><th></th></tr>
+                                    </thead>
+                                    <tbody id="ocr-items-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="form-group col-lg-4">
                                     <label for="CDEPOS">Depósito de recepción <span class="text-danger">*</span></label>
                                     <select name="CDEPOS" id="CDEPOS" class="form-control" required>
                                         <option value="">Selecciona el depósito</option>
@@ -98,30 +160,30 @@
                                     </select>
                                     @error('CDEPOS')<small class="text-danger">{{ $message }}</small>@enderror
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-lg-4">
                                     <label for="fecha">Fecha de compra <span class="text-danger">*</span></label>
                                     <input type="date" name="fecha" id="fecha" class="form-control" value="{{ old('fecha', $purchase->fecha ?? now()->toDateString()) }}" required>
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-lg-4">
                                     <label for="nro_factura">Nro. de factura <span class="text-danger">*</span></label>
                                     <input type="text" name="nro_factura" id="nro_factura" class="form-control" maxlength="80" value="{{ old('nro_factura', $purchase->nro_factura ?? '') }}" required>
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-lg-4">
                                     <label for="nro_control">Nro. de control <span class="text-muted font-weight-normal">(opcional)</span></label>
                                     <input type="text" name="nro_control" id="nro_control" class="form-control" maxlength="80" value="{{ old('nro_control', $purchase->nro_control ?? '') }}">
                                 </div>
-                                <div class="form-group col-md-5">
+                                <div class="form-group col-lg-4">
                                     <label for="tipo_compra">Origen de la compra <span class="text-danger">*</span></label>
                                     <select name="tipo_compra" id="tipo_compra" class="form-control" required>
                                         <option value="nacional" {{ old('tipo_compra', $purchase->tipo_compra ?? 'nacional') === 'nacional' ? 'selected' : '' }}>Nacional</option>
                                         <option value="internacional" {{ old('tipo_compra', $purchase->tipo_compra ?? '') === 'internacional' ? 'selected' : '' }}>Internacional</option>
                                     </select>
                                 </div>
-                                <div class="form-group col-md-3">
+                                <div class="form-group col-lg-4">
                                     <label for="moneda">Moneda de factura <span class="text-danger">*</span></label>
                                     <input type="text" name="moneda" id="moneda" class="form-control" maxlength="10" value="{{ old('moneda', $purchase->moneda ?? 'USD') }}" placeholder="USD / VES / EUR" required>
                                 </div>
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-12">
                                     <label for="observacion">Observación <span class="text-muted font-weight-normal">(opcional)</span></label>
                                     <input type="text" name="observacion" id="observacion" class="form-control" maxlength="2000" value="{{ old('observacion', $purchase->observacion ?? '') }}" placeholder="Notas de esta compra">
                                 </div>
@@ -154,15 +216,23 @@
                                             <th style="width: 120px">Cantidad</th>
                                             <th style="width: 130px">Unid./caja</th>
                                             <th style="width: 150px">Costo unitario</th>
+                                            <th style="width: 110px">IVA %</th>
                                             <th style="width: 45px"></th>
                                         </tr>
                                     </thead>
                                     <tbody id="purchase-items-body">
-                                        <tr id="empty-items-row"><td colspan="5" class="text-center text-muted py-4">Aún no has añadido productos.</td></tr>
+                                        <tr id="empty-items-row"><td colspan="6" class="text-center text-muted py-4">Aún no has añadido productos.</td></tr>
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="small text-muted">El costo unitario es opcional y se guarda como referencia de compra.</div>
+                            <div class="small text-muted">El costo unitario es sin IVA y es opcional.</div>
+                            <div class="text-right mt-3" aria-live="polite">
+                                <div>Ítems: <strong id="purchase-total-items">0</strong></div>
+                                <div>Base: <strong id="purchase-total-base">0,00</strong></div>
+                                <div>IVA: <strong id="purchase-total-iva">0,00</strong></div>
+                                <div>Total: <strong id="purchase-total-amount">0,00</strong></div>
+                                <div id="purchase-total-warning" class="text-warning d-none">Total incompleto: faltan costos o tasas de IVA.</div>
+                            </div>
                         </div>
                         <div class="card-footer d-flex justify-content-between align-items-center flex-wrap">
                             <span class="text-muted small"><i class="fas fa-info-circle mr-1"></i> La compra quedará pendiente hasta confirmar su recepción.</span>
@@ -277,8 +347,15 @@
                                 </select>
                             </div>
                             <div class="form-group col-md-3">
-                                <label for="new-IMPUEST">Impuesto %</label>
-                                <input id="new-IMPUEST" type="number" min="0" step="0.01" class="form-control">
+                                <label for="new-tax-type">IVA</label>
+                                <select id="new-tax-type" class="form-control">
+                                    <option value="taxed">Gravado</option>
+                                    <option value="exempt">Exento</option>
+                                </select>
+                            </div>
+                            <div class="form-group col-md-3">
+                                <label for="new-IMPUEST">IVA %</label>
+                                <input id="new-IMPUEST" type="number" min="0.0001" max="999999" step="0.0001" value="16" class="form-control" required>
                             </div>
                             <div class="form-group col-md-3">
                                 <label for="new-BASE1">Precio base 1</label>
@@ -291,6 +368,18 @@
                             <div class="form-group col-md-3">
                                 <label for="new-SMIN">Stock mínimo</label>
                                 <input id="new-SMIN" type="number" min="0" step="0.001" class="form-control">
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label for="new-photo">Foto del producto</label>
+                                <input id="new-photo" type="file" accept="image/jpeg,image/png,image/webp" class="form-control-file">
+                                <small class="form-text text-muted">JPG, PNG o WebP, máximo 10 MB.</small>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <div class="custom-control custom-switch">
+                                    <input type="checkbox" class="custom-control-input" id="new-apliccom">
+                                    <label class="custom-control-label" for="new-apliccom">Aplica % comisión</label>
+                                </div>
+                                <input id="new-comision" type="number" min="0" max="100" step="0.01" value="0" class="form-control" readonly aria-label="Porcentaje de comisión">
                             </div>
                         </div>
                     </div>
@@ -310,9 +399,14 @@
             const supplierUrl = @json(route('admin.compras.proveedores.store'));
             const supplierUpdateUrl = @json(url('/admin/compras/proveedores'));
             const searchUrl = @json(route('admin.compras.productos.buscar'));
+            const analyzeInvoiceUrl = @json(route('admin.compras.facturas.analizar'));
+            const associateProductUrl = @json(url('/admin/compras/proveedores'));
             const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
             let suppliers = @json($proveedores);
             let supplierRequestPending = false;
+            let analyzedSupplierId = null;
+            let previewUrl = null;
+            let geminiCooldownTimer = null;
             let items = (@json(old('items', $formItems ?? [])) || []).map(function (item) {
                 return {
                     nuevo: item.nuevo === true || item.nuevo === 1 || item.nuevo === '1',
@@ -322,7 +416,8 @@
                     producto: item.producto || {},
                     cantidad: item.cantidad || 1,
                     unidades_caja: item.unidades_caja || '',
-                    costo_unitario: item.costo_unitario == null ? '' : item.costo_unitario
+                    costo_unitario: item.costo_unitario == null ? '' : item.costo_unitario,
+                    iva_porcentaje: item.iva_porcentaje == null ? '' : item.iva_porcentaje
                 };
             });
 
@@ -466,6 +561,31 @@
                 return input;
             }
 
+            function updateTotals() {
+                let base = 0;
+                let iva = 0;
+                let incomplete = false;
+                items.forEach(function (item) {
+                    if (item.costo_unitario === '' || item.costo_unitario == null || item.cantidad === '' || item.cantidad == null) {
+                        incomplete = true;
+                        return;
+                    }
+                    const lineBase = Number(item.cantidad) * Number(item.costo_unitario);
+                    base += lineBase;
+                    if (item.iva_porcentaje === '' || item.iva_porcentaje == null) incomplete = true;
+                    else iva += lineBase * Number(item.iva_porcentaje) / 100;
+                });
+                const round = function (value) { return Math.round((value + Number.EPSILON) * 100) / 100; };
+                base = round(base);
+                iva = round(iva);
+                const format = function (value) { return value.toLocaleString('es-VE', {minimumFractionDigits: 2, maximumFractionDigits: 2}); };
+                document.getElementById('purchase-total-items').textContent = items.length;
+                document.getElementById('purchase-total-base').textContent = format(base);
+                document.getElementById('purchase-total-iva').textContent = format(iva);
+                document.getElementById('purchase-total-amount').textContent = format(base + iva);
+                document.getElementById('purchase-total-warning').classList.toggle('d-none', !incomplete);
+            }
+
             function renderItems() {
                 const body = document.getElementById('purchase-items-body');
                 body.replaceChildren();
@@ -473,11 +593,12 @@
                 if (!items.length) {
                     const row = document.createElement('tr');
                     const cell = document.createElement('td');
-                    cell.colSpan = 5;
+                    cell.colSpan = 6;
                     cell.className = 'text-center text-muted py-4';
                     cell.textContent = 'Aún no has añadido productos.';
                     row.appendChild(cell);
                     body.appendChild(row);
+                    updateTotals();
                     return;
                 }
 
@@ -493,6 +614,13 @@
                     code.className = 'small text-muted';
                     code.textContent = productCode;
                     productCell.appendChild(code);
+                    if (item.invoiceImport) {
+                        const invoiceInfo = document.createElement('div');
+                        invoiceInfo.className = 'small text-muted';
+                        invoiceInfo.textContent = 'Factura: ' + (item.codigoProveedor || 'sin código detectado')
+                            + ' — ' + (item.descripcionFactura || 'sin descripción detectada');
+                        productCell.appendChild(invoiceInfo);
+                    }
                     if (item.nuevo) {
                         const badge = document.createElement('span');
                         badge.className = 'badge badge-info mt-1';
@@ -501,6 +629,15 @@
                         Object.keys(item.producto).forEach(function (field) {
                             productCell.appendChild(hiddenInput('items[' + index + '][producto][' + field + ']', item.producto[field]));
                         });
+                        if (!item.photoInput) {
+                            item.photoInput = document.createElement('input');
+                            item.photoInput.type = 'file';
+                            item.photoInput.accept = 'image/jpeg,image/png,image/webp';
+                            item.photoInput.className = 'form-control-file mt-1';
+                        }
+                        item.photoInput.name = 'items[' + index + '][producto][foto]';
+                        item.photoInput.setAttribute('aria-label', 'Foto de ' + productDescription);
+                        productCell.appendChild(item.photoInput);
                     } else {
                         productCell.appendChild(hiddenInput('items[' + index + '][codigo]', item.codigo));
                         productCell.appendChild(hiddenInput('items[' + index + '][descripcion]', item.descripcion));
@@ -517,16 +654,26 @@
                         input.setAttribute('aria-label', label);
                         input.step = step;
                         input.min = minimum;
+                        if (property === 'iva_porcentaje') input.max = '999999';
                         input.value = item[property] === undefined ? '' : item[property];
                         input.required = Boolean(required);
-                        input.addEventListener('input', function () { item[property] = input.value; });
+                        input.addEventListener('input', function () {
+                            item[property] = input.value;
+                            if (property === 'iva_porcentaje' && item.nuevo) {
+                                item.producto.IMPUEST = input.value;
+                                const field = productCell.querySelector('input[name$="[producto][IMPUEST]"]');
+                                if (field) field.value = input.value;
+                            }
+                            updateTotals();
+                        });
                         cell.appendChild(input);
                         row.appendChild(cell);
                     }
 
-                    addNumericCell('cantidad', 'Cantidad', '1', '1', true);
+                    addNumericCell('cantidad', 'Cantidad', '0.001', '0.001', true);
                     addNumericCell('unidades_caja', 'Unidades por caja', '1', '1');
                     addNumericCell('costo_unitario', 'Costo unitario', '0.0001', '0');
+                    addNumericCell('iva_porcentaje', 'Porcentaje de IVA', '0.0001', '0');
 
                     const removeCell = document.createElement('td');
                     const remove = document.createElement('button');
@@ -538,11 +685,271 @@
                         items.splice(index, 1);
                         renderItems();
                     });
+                    updateTotals();
                     removeCell.appendChild(remove);
                     row.appendChild(removeCell);
                     body.appendChild(row);
                 });
             }
+
+            function setAnalysisStatus(message, state) {
+                const status = document.getElementById('invoice-analysis-status');
+                const icon = status.querySelector('.invoice-analysis-status-icon');
+                const icons = {
+                    info: 'fa-info-circle',
+                    loading: 'fa-spinner fa-spin',
+                    success: 'fa-check-circle',
+                    error: 'fa-exclamation-circle'
+                };
+                status.className = 'invoice-analysis-status is-' + state;
+                status.setAttribute('aria-busy', state === 'loading' ? 'true' : 'false');
+                icon.className = 'invoice-analysis-status-icon fas ' + icons[state];
+                document.getElementById('invoice-analysis-status-message').textContent = message;
+            }
+
+            function cooldownGeminiButton(seconds) {
+                const button = document.querySelector('[data-ocr-provider="gemini"]');
+                if (!button || !Number.isFinite(seconds) || seconds <= 0) return;
+
+                const cooldownUntil = Date.now() + seconds * 1000;
+                const originalContent = button.dataset.originalContent || button.innerHTML;
+                button.dataset.originalContent = originalContent;
+                clearTimeout(geminiCooldownTimer);
+
+                function updateCooldown() {
+                    const remaining = Math.ceil((cooldownUntil - Date.now()) / 1000);
+                    if (remaining <= 0) {
+                        button.innerHTML = button.dataset.originalContent;
+                        button.disabled = false;
+                        button.removeAttribute('aria-busy');
+                        delete button.dataset.originalContent;
+                        geminiCooldownTimer = null;
+                        return;
+                    }
+
+                    button.disabled = true;
+                    button.setAttribute('aria-busy', 'true');
+                    button.textContent = 'Disponible en ' + remaining + ' s';
+                    geminiCooldownTimer = setTimeout(updateCooldown, 1000);
+                }
+
+                updateCooldown();
+            }
+
+            function clearInvoiceAnalysis(message) {
+                if (analyzedSupplierId) {
+                    items = items.filter(function (item) { return !item.invoiceImport; });
+                    renderItems();
+                    ['fecha', 'nro_factura', 'nro_control'].forEach(function (field) {
+                        document.getElementById(field).value = '';
+                    });
+                }
+                analyzedSupplierId = null;
+                document.getElementById('ocr-items-body').replaceChildren();
+                document.getElementById('ocr-unmatched-container').classList.add('d-none');
+                if (message) setAnalysisStatus(message, 'info');
+            }
+
+            function addInvoiceItem(product, invoiceItem) {
+                items.push({
+                    nuevo: false,
+                    codigo: product.codigo,
+                    descripcion: product.descripcion,
+                    cantidad: invoiceItem.cantidad == null ? '' : invoiceItem.cantidad,
+                    unidades_caja: product.unipaq == null ? '' : product.unipaq,
+                    costo_unitario: invoiceItem.costo_unitario == null ? '' : invoiceItem.costo_unitario,
+                    iva_porcentaje: product.iva_porcentaje == null ? '' : product.iva_porcentaje,
+                    codigoProveedor: invoiceItem.codigo_proveedor || '',
+                    descripcionFactura: invoiceItem.descripcion || '',
+                    invoiceImport: true
+                });
+                renderItems();
+            }
+
+            async function associateInvoiceItem(button, invoiceItem, select) {
+                const selection = $(select).select2('data')[0];
+                if (!selection || !analyzedSupplierId || String(analyzedSupplierId) !== String(document.getElementById('proveedor_id').value)) {
+                    window.alert('Selecciona un proveedor y un producto válido.');
+                    return;
+                }
+
+                button.disabled = true;
+                try {
+                    let product = {
+                        codigo: selection.codigo || selection.id,
+                        descripcion: selection.descripcion || selection.text,
+                        ultimo: selection.ultimo,
+                        unipaq: selection.unipaq,
+                        iva_porcentaje: selection.iva_porcentaje
+                    };
+                    if (invoiceItem.codigo_proveedor) {
+                        const response = await fetch(associateProductUrl + '/' + analyzedSupplierId + '/productos', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
+                            body: JSON.stringify({
+                                codigo_proveedor: invoiceItem.codigo_proveedor,
+                                codigo_inven: product.codigo
+                            })
+                        });
+                        const result = await response.json();
+                        if (!response.ok) {
+                            throw new Error(result.message || Object.values(result.errors || {}).flat().join(' ') || 'No se pudo guardar la asociación.');
+                        }
+                        product = result.producto;
+                    }
+
+                    addInvoiceItem(product, invoiceItem);
+                    button.closest('tr').remove();
+                    if (!document.querySelector('#ocr-items-body tr')) {
+                        document.getElementById('ocr-unmatched-container').classList.add('d-none');
+                    }
+                    setAnalysisStatus('Producto agregado a la compra' + (invoiceItem.codigo_proveedor ? ' y asociación guardada para este proveedor.' : '.'), 'success');
+                } catch (error) {
+                    window.alert(error.message || 'No se pudo asociar el producto.');
+                    button.disabled = false;
+                }
+            }
+
+            function renderUnmatchedInvoiceItem(invoiceItem) {
+                const row = document.createElement('tr');
+                const codeCell = document.createElement('td');
+                codeCell.textContent = invoiceItem.codigo_proveedor || 'No detectado';
+                const descriptionCell = document.createElement('td');
+                descriptionCell.textContent = invoiceItem.descripcion || 'Sin descripción detectada';
+                const productCell = document.createElement('td');
+                const select = document.createElement('select');
+                select.className = 'form-control invoice-product-select';
+                select.style.width = '100%';
+                productCell.appendChild(select);
+                const actionCell = document.createElement('td');
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'btn btn-sm btn-primary';
+                button.textContent = invoiceItem.codigo_proveedor ? 'Asociar y agregar' : 'Agregar';
+                button.addEventListener('click', function () {
+                    associateInvoiceItem(button, invoiceItem, select);
+                });
+                actionCell.appendChild(button);
+                row.append(codeCell, descriptionCell, productCell, actionCell);
+                document.getElementById('ocr-items-body').appendChild(row);
+                $(select).select2({
+                    theme: 'bootstrap4',
+                    placeholder: 'Buscar producto en INVEN',
+                    minimumInputLength: 1,
+                    ajax: {
+                        url: searchUrl,
+                        dataType: 'json',
+                        delay: 400,
+                        data: function (params) { return {q: params.term}; },
+                        processResults: function (data) { return data; },
+                        cache: true
+                    }
+                });
+            }
+
+            document.getElementById('invoice-image-input').addEventListener('change', function () {
+                const file = this.files[0];
+                clearInvoiceAnalysis('La imagen cambió. Analízala nuevamente antes de asociar productos.');
+                const preview = document.getElementById('invoice-upload-preview');
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                if (!file) {
+                    preview.removeAttribute('src');
+                    preview.style.display = 'none';
+                    return;
+                }
+                previewUrl = URL.createObjectURL(file);
+                preview.src = previewUrl;
+                preview.style.display = 'block';
+            });
+
+            document.querySelectorAll('.analyze-invoice-button').forEach(function (button) {
+                button.addEventListener('click', async function () {
+                    const fileInput = document.getElementById('invoice-image-input');
+                    const supplierId = document.getElementById('proveedor_id').value;
+                    const invoiceFile = fileInput.files[0];
+                    const provider = button.dataset.ocrProvider;
+                    if (!supplierId) {
+                        setAnalysisStatus('Selecciona primero el proveedor para analizar su factura.', 'error');
+                        return;
+                    }
+                    if (!invoiceFile) {
+                        setAnalysisStatus('Selecciona o toma una imagen de la factura.', 'error');
+                        return;
+                    }
+
+                    const buttons = document.querySelectorAll('.analyze-invoice-button');
+                    buttons.forEach(function (item) { item.disabled = true; });
+                    const providerName = provider === 'gemini' ? 'Gemini' : 'Azure';
+                    const buttonContent = button.innerHTML;
+                    let retryAfterSeconds = null;
+                    button.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" aria-hidden="true"></span>Procesando con ' + providerName + '…';
+                    button.setAttribute('aria-busy', 'true');
+                    setAnalysisStatus('Estamos leyendo la factura con IA. Esto puede tardar unos segundos…', 'loading');
+                    try {
+                        const formData = new FormData();
+                        formData.append('proveedor_id', supplierId);
+                        formData.append('ocr_provider', provider);
+                        formData.append('factura_imagen', invoiceFile);
+                        const response = await fetch(analyzeInvoiceUrl, {
+                            method: 'POST',
+                            headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
+                            body: formData
+                        });
+                        const result = await response.json();
+                        if (response.status === 429 && provider === 'gemini') {
+                            const retryAfter = Number(result.retry_after_seconds || response.headers.get('Retry-After'));
+                            if (Number.isFinite(retryAfter) && retryAfter > 0) {
+                                retryAfterSeconds = Math.ceil(retryAfter);
+                            }
+                        }
+                        if (!response.ok) {
+                            throw new Error(result.message || Object.values(result.errors || {}).flat().join(' ') || 'No se pudo analizar la factura.');
+                        }
+                        if (
+                            String(document.getElementById('proveedor_id').value) !== String(supplierId)
+                            || fileInput.files[0] !== invoiceFile
+                        ) {
+                            throw new Error('Cambió el proveedor o la imagen durante el análisis. Vuelve a intentarlo.');
+                        }
+
+                        clearInvoiceAnalysis();
+                        analyzedSupplierId = supplierId;
+                        ['fecha', 'nro_factura', 'nro_control'].forEach(function (field) {
+                            if (result[field]) document.getElementById(field).value = result[field];
+                        });
+                        const importedItems = result.items || [];
+                        importedItems.forEach(function (invoiceItem) {
+                            if (invoiceItem.producto_inven) {
+                                addInvoiceItem(invoiceItem.producto_inven, invoiceItem);
+                            } else {
+                                renderUnmatchedInvoiceItem(invoiceItem);
+                            }
+                        });
+                        document.getElementById('ocr-unmatched-container').classList.toggle(
+                            'd-none',
+                            !document.querySelector('#ocr-items-body tr')
+                        );
+                        const supplierNote = result.proveedor_nombre ? ' Proveedor detectado en el documento: ' + result.proveedor_nombre + '.' : '';
+                        const fallbackNote = result.ocr_fallback_used ? ' Se utilizó el modelo alternativo de Gemini.' : '';
+                        setAnalysisStatus('Lectura lista. Revisa y completa los datos antes de registrar la compra.' + supplierNote + fallbackNote, 'success');
+                    } catch (error) {
+                        setAnalysisStatus(error.message || 'No se pudo analizar la factura. Completa los datos manualmente.', 'error');
+                    } finally {
+                        buttons.forEach(function (item) { item.disabled = false; });
+                        button.innerHTML = buttonContent;
+                        button.removeAttribute('aria-busy');
+                        if (provider === 'gemini' && retryAfterSeconds !== null) {
+                            cooldownGeminiButton(retryAfterSeconds);
+                        }
+                    }
+                });
+            });
+
+            $('#proveedor_id').on('change', function () {
+                if (analyzedSupplierId && String(analyzedSupplierId) !== String(this.value)) {
+                    clearInvoiceAnalysis('Cambió el proveedor. Vuelve a analizar la factura antes de asociar sus productos.');
+                }
+            });
 
             function addExistingProduct(product) {
                 const label = String(product.text || '');
@@ -558,7 +965,8 @@
                     descripcion: descripcion,
                     cantidad: 1,
                     unidades_caja: product.unipaq == null ? '' : product.unipaq,
-                    costo_unitario: product.ultimo == null ? '' : product.ultimo
+                    costo_unitario: product.ultimo == null ? '' : product.ultimo,
+                    iva_porcentaje: product.iva_porcentaje == null ? '' : product.iva_porcentaje
                 });
                 renderItems();
             }
@@ -592,6 +1000,19 @@
                 $('#product-search').val(null).trigger('change');
             });
 
+            const taxType = document.getElementById('new-tax-type');
+            const taxRate = document.getElementById('new-IMPUEST');
+            taxType.addEventListener('change', function () {
+                taxRate.readOnly = this.value === 'exempt';
+                taxRate.value = this.value === 'exempt' ? '0' : '16';
+                taxRate.min = this.value === 'exempt' ? '0' : '0.0001';
+            });
+            document.getElementById('new-apliccom').addEventListener('change', function () {
+                const commission = document.getElementById('new-comision');
+                commission.readOnly = !this.checked;
+                if (!this.checked) commission.value = '0';
+            });
+
             document.getElementById('new-product-form').addEventListener('submit', function (event) {
                 event.preventDefault();
                 const product = {};
@@ -599,15 +1020,29 @@
                     product[field] = document.getElementById('new-' + field).value.trim();
                 });
                 product.APLICDES = 0;
+                product.comision = document.getElementById('new-comision').value;
+                const photoInput = document.getElementById('new-photo');
+                let selectedPhoto = null;
+                if (photoInput.files.length) {
+                    selectedPhoto = photoInput;
+                    const replacement = photoInput.cloneNode();
+                    photoInput.parentNode.replaceChild(replacement, photoInput);
+                    selectedPhoto.removeAttribute('id');
+                }
                 items.push({
                     nuevo: true,
                     producto: product,
+                    photoInput: selectedPhoto,
+                    iva_porcentaje: product.IMPUEST,
                     cantidad: 1,
                     unidades_caja: '',
                     costo_unitario: ''
                 });
                 renderItems();
                 this.reset();
+                taxRate.readOnly = false;
+                taxRate.min = '0.0001';
+                document.getElementById('new-comision').readOnly = true;
                 $('#product-modal').modal('hide');
             });
 

@@ -207,9 +207,17 @@ Route::group(['middleware' => 'auth'], function () {
 Route::group(['prefix' => 'admin/compras', 'middleware' => ['auth']], function () {
     Route::get('/', 'Admin\CompraController@index')->name('admin.compras.index');
     Route::get('/crear', 'Admin\CompraController@create')->name('admin.compras.create');
+    Route::post('/facturas/analizar', 'Admin\CompraController@analyzeInvoice')
+        ->middleware('throttle:10,1')
+        ->name('admin.compras.facturas.analizar');
     Route::get('/productos/buscar', 'Admin\CompraController@searchProducts')
         ->middleware('throttle:30,1')
         ->name('admin.compras.productos.buscar');
+    Route::post('/proveedores/{id}/productos', 'Admin\CompraController@associateSupplierProduct')
+        ->whereNumber('id')
+        ->name('admin.compras.proveedores.productos.store');
+    Route::get('/{id}', 'Admin\CompraController@show')->whereNumber('id')->name('admin.compras.show');
+    Route::get('/{id}/factura', 'Admin\CompraController@invoiceImage')->whereNumber('id')->name('admin.compras.factura');
     Route::get('/{id}/imprimir', 'Admin\CompraController@print')->whereNumber('id')->name('admin.compras.print');
     Route::get('/{id}/editar', 'Admin\CompraController@edit')->whereNumber('id')->name('admin.compras.edit');
     Route::post('/proveedores', 'Admin\CompraController@storeSupplier')->name('admin.compras.proveedores.store');

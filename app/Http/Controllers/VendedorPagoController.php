@@ -15,6 +15,15 @@ use Spatie\Permission\Traits\HasRoles;
 
 class VendedorPagoController extends Controller
 {
+    private function compararRif(string $izquierdo, string $derecho): string
+    {
+        $normalizar = static function (string $valor): string {
+            return "NULLIF(UPPER(REPLACE(REPLACE(TRIM($valor), '-', ''), ' ', '')), '')";
+        };
+
+        return 'BINARY '.$normalizar($izquierdo).' = BINARY '.$normalizar($derecho);
+    }
+
     private function uploadComprobante($file): string
     {
         $name = Storage::disk('local')->put('public/comprobantes', $file);
@@ -73,7 +82,7 @@ class VendedorPagoController extends Controller
             ->whereExists(function ($query) use ($user) {
                 $query->select(DB::raw(1))
                     ->from('pedidos as p')
-                    ->whereRaw('BINARY p.rif = BINARY CLIENTE.RIF')
+                    ->whereRaw($this->compararRif('p.rif', 'CLIENTE.RIF'))
                     ->where('p.user_id', $user->id)
                     ->whereIn('p.estatus', ['APROBADO', 'EN REVISION'])
                     ->where(function ($q) {
@@ -85,7 +94,7 @@ class VendedorPagoController extends Controller
             ->selectSub(function ($query) use ($user) {
                 $query->select(DB::raw('COUNT(DISTINCT p2.id)'))
                     ->from('pedidos as p2')
-                    ->whereRaw('BINARY p2.rif = BINARY CLIENTE.RIF')
+                    ->whereRaw($this->compararRif('p2.rif', 'CLIENTE.RIF'))
                     ->where('p2.user_id', $user->id)
                     ->where('p2.estatus', 'APROBADO')
                     ->where(function ($q) {
@@ -98,7 +107,7 @@ class VendedorPagoController extends Controller
                 'total_pendiente' => function ($query) use ($user) {
                     $query->select(DB::raw('ROUND(COALESCE(SUM(p3.saldo_base + p3.saldo_ajustes), 0), 2)'))
                         ->from('pedidos as p3')
-                        ->whereRaw('BINARY p3.rif = BINARY CLIENTE.RIF')
+                        ->whereRaw($this->compararRif('p3.rif', 'CLIENTE.RIF'))
                         ->where('p3.user_id', $user->id)
                         ->where('p3.estatus', 'APROBADO')
                         ->where(function ($q) {
@@ -112,7 +121,7 @@ class VendedorPagoController extends Controller
                 'tiene_pedidos_vencidos' => function ($query) use ($user) {
                     $query->select(DB::raw('COUNT(DISTINCT p4.id)'))
                         ->from('pedidos as p4')
-                        ->whereRaw('BINARY p4.rif = BINARY CLIENTE.RIF')
+                        ->whereRaw($this->compararRif('p4.rif', 'CLIENTE.RIF'))
                         ->where('p4.user_id', $user->id)
                         ->where('p4.estatus', 'APROBADO')
                         ->whereNotNull('p4.dias_credito')
@@ -283,7 +292,7 @@ class VendedorPagoController extends Controller
                     THEN 1 ELSE 0 END as esta_vencido')
             ])
                 ->leftJoin('pedidos_facturas', 'pedidos.id', '=', 'pedidos_facturas.pedido_id')
-                ->where('pedidos.rif', $rif)
+                ->whereRaw($this->compararRif('pedidos.rif', '?'), [$rif])
                 ->where('pedidos.user_id', $user->id)
                 ->whereIn('pedidos.estatus', ['APROBADO', 'EN REVISION'])
                 ->where(function ($query) {
@@ -410,7 +419,7 @@ class VendedorPagoController extends Controller
                 'pedidos.saldo_iva_bs',
                 'pedidos.saldo_ajustes',
             ])
-                ->where('pedidos.rif', $rif)
+                ->whereRaw($this->compararRif('pedidos.rif', '?'), [$rif])
                 ->where('pedidos.user_id', $user->id)
                 ->where('pedidos.estatus', 'EN REVISION')
                 ->orderBy('pedidos.fecha', 'asc')
@@ -476,7 +485,7 @@ class VendedorPagoController extends Controller
                 'pedidos.porc_retencion',
                 'pedidos.comprobante_retencion',
             ])
-                ->where('pedidos.rif', $rif)
+                ->whereRaw($this->compararRif('pedidos.rif', '?'), [$rif])
                 ->where('pedidos.user_id', $user->id)
                 ->where('pedidos.estatus', 'PAGADO')
                 ->orderBy('pedidos.fecha', 'asc')
@@ -565,7 +574,7 @@ class VendedorPagoController extends Controller
             ])
                 ->leftJoin('pedidos_facturas', 'pedidos.id', '=', 'pedidos_facturas.pedido_id')
                 ->whereIn('pedidos.id', $pedidosIds)
-                ->where('pedidos.rif', $cliente->RIF)
+                ->whereRaw($this->compararRif('pedidos.rif', '?'), [$cliente->RIF])
                 ->where('pedidos.user_id', auth()->id())
                 ->where('pedidos.estatus', '!=', 'CANCELADO')
                 ->get()
@@ -703,7 +712,7 @@ class VendedorPagoController extends Controller
             'pedidos.total_ajustes',
         ])
             ->whereIn('id', $pedidosIds)
-            ->where('rif', $cliente->RIF)
+            ->whereRaw($this->compararRif('rif', '?'), [$cliente->RIF])
             ->where('user_id', $user->id)
             ->where('estatus', '!=', 'CANCELADO')
             ->get()
@@ -895,7 +904,9 @@ class VendedorPagoController extends Controller
     {
         $pedido = Pedido::findOrFail($pedidoId);
 
-        $cliente = OrderClient::select('RIF', 'NOMBRE')->where('RIF', $pedido->rif)->first();
+        $cliente = OrderClient::select('RIF', 'NOMBRE')
+            ->whereRaw($this->compararRif('RIF', '?'), [$pedido->rif])
+            ->first();
 
         $pagosPedido = PagoPedido::with([
             'pago.tipo_pago',
@@ -995,7 +1006,7 @@ class VendedorPagoController extends Controller
         // Usar saldos canónicos persistidos en pedidos para evitar falsos "sin saldo"
         // cuando existen pagos en revisión y/o descuentos ya reflejados en saldo_base.
         $pedidos = Pedido::on('company')
-            ->where('rif', $clienteRif)
+            ->whereRaw($this->compararRif('rif', '?'), [$clienteRif])
             ->where('user_id', auth()->id())
             ->where('estatus', '!=', 'CANCELADO')
             ->with(['pedido_detalle', 'deposito'])

@@ -88,7 +88,7 @@
                                         <h4 class="supplier-selection-title">1. Selecciona el proveedor</h4>
                                         <span class="badge badge-primary badge-pill ml-2">Requerido</span>
                                     </div>
-                                    <p id="supplier-selection-help" class="supplier-selection-help">La factura se analizará con el proveedor seleccionado y sus asociaciones de productos.</p>
+                                    <p id="supplier-selection-help" class="supplier-selection-help">Selecciona el proveedor de esta compra.</p>
                                 </div>
                             </div>
                             <div class="form-group mb-0">
@@ -113,7 +113,7 @@
                                 @error('proveedor_id')<small class="text-danger">{{ $message }}</small>@enderror
                             </div>
                         </div>
-                        <div class="card-body border-bottom bg-light">
+                        <div class="card-body border-bottom bg-light d-none">
                             <div class="font-weight-bold mb-2"><i class="fas fa-camera text-primary mr-1"></i> Leer factura del proveedor</div>
                             <div class="form-row align-items-end">
                                 <div class="form-group col-md-8 mb-2">

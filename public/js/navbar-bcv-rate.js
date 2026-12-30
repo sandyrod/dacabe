@@ -21,10 +21,24 @@
         throw new Error("La respuesta no contiene una tasa válida.");
       }
 
-      element.textContent = "BCV: " + new Intl.NumberFormat("es-VE", {
+      const valueText = "BCV: " + new Intl.NumberFormat("es-VE", {
         minimumFractionDigits: 4,
         maximumFractionDigits: 4,
       }).format(value);
+      element.textContent = valueText;
+
+      const fechaActualizacion = response.data.fecha_actualizacion;
+      if (typeof fechaActualizacion === "string" && fechaActualizacion.length >= 10) {
+        const fecha = fechaActualizacion.substring(0, 10).split("-");
+        if (fecha.length === 3) {
+          const small = document.createElement("small");
+          small.className = "d-block";
+          small.style.fontSize = "0.65rem";
+          small.style.lineHeight = "1";
+          small.textContent = "Fecha: " + fecha[2] + "/" + fecha[1] + "/" + fecha[0];
+          element.appendChild(small);
+        }
+      }
     })
     .catch(function (error) {
       element.textContent = "BCV: no disponible";

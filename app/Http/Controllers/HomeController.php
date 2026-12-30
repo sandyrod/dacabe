@@ -2,16 +2,17 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\{Rate, Module, Company, Tasa};
+use App\Models\Company;
+use App\Models\Module;
+use App\Models\Rate;
+use App\Models\Tasa;
 use App\Services\BcvRateService;
+use App\Services\SellerBirthdayReminderService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\DB;
-use GuzzleHttp\Client;
-use App\Services\SellerBirthdayReminderService;
+use Illuminate\Support\Facades\Response;
 
 class HomeController extends Controller
 {
@@ -28,7 +29,7 @@ class HomeController extends Controller
     /**
      * Show the application dashboard.
      *
-        * @return mixed
+     * @return mixed
      */
     public function index()
     {
@@ -52,7 +53,6 @@ class HomeController extends Controller
             ? app(SellerBirthdayReminderService::class)->forCompany((int) $user->company_id)
             : collect();
 
-        
         // Detectar pedidos vencidos para vendedores
         $pedidosVencidos = [];
         $sellerStats = null;
@@ -104,7 +104,7 @@ class HomeController extends Controller
                 'approved_amount' => (float) ($sellerStats->approved_amount ?? 0),
             ];
         }
-        
+
         $showLogrosButton = $isVendedor;
 
         return view('dashboard', compact(['permissions', 'company', 'pedidosVencidos', 'showLogrosButton', 'sellerStats', 'birthdayReminders']));
@@ -122,7 +122,7 @@ class HomeController extends Controller
 
         return Response::json([
             'type' => 'success',
-            'data' => $data
+            'data' => $data,
         ], 200);
 
         $response = file_get_contents('https://pydolarve.org/api/v1/dollar?page=bcv');
@@ -134,10 +134,9 @@ class HomeController extends Controller
         $rate = (new Rate)->gatLastRate();
         $data = ($rate) ? ['last_modified' => $rate->created_at, 'rate' => $rate->rate, 'rate2' => $rate->rate2, 'bcv' => $rate->bcv] : ['rate' => 0, 'rate2' => 0, 'bcv' => 0];
 
-
         return Response::json([
             'type' => 'success',
-            'data' => $data
+            'data' => $data,
         ], 200);
     }
 
@@ -157,7 +156,7 @@ class HomeController extends Controller
 
         return Response::json([
             'type' => 'success',
-            'data' => $data
+            'data' => $data,
         ], 200);
     }
 
@@ -178,22 +177,22 @@ class HomeController extends Controller
                 ['fecha' => now()->format('Y-m-d')],
                 [
                     'valor' => $valor,
-                    'usuario' => auth()->user()->name
+                    'usuario' => auth()->user()->name,
                 ]
             );
 
-            \Illuminate\Support\Facades\Log::info('Tasa saved successfully ID: ' . $tasa->id);
+            \Illuminate\Support\Facades\Log::info('Tasa saved successfully ID: '.$tasa->id);
             /*
             // Notificación WhatsApp
             $phone = '584129003985';
             $template = 'tasa_del_dia';
             $userName = urlencode(auth()->user()->name);
             $tasaValue = urlencode($valor);
-            
+
             $url = "https://santiscodes.com/send-whatsapp?to={$phone}&template={$template}&pedido_id={$tasaValue}&cliente={$userName}";
-            
+
             \Illuminate\Support\Facades\Log::info('Sending WhatsApp notification: ' . $url);
-            
+
             try {
                 \Illuminate\Support\Facades\Http::timeout(5)->get($url);
                 \Illuminate\Support\Facades\Log::info('WhatsApp notification sent.');
@@ -205,20 +204,22 @@ class HomeController extends Controller
 
             return Response::json([
                 'type' => 'success',
-                'message' => 'Tasa guardada correctamente.'
+                'message' => 'Tasa guardada correctamente.',
             ], 200);
         } catch (\Illuminate\Validation\ValidationException $e) {
             \Illuminate\Support\Facades\Log::warning('Validation error: ', $e->errors());
+
             return Response::json([
                 'type' => 'error',
                 'message' => 'Error de validación.',
-                'errors' => $e->errors()
+                'errors' => $e->errors(),
             ], 422);
         } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Error in storeRate: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Error in storeRate: '.$e->getMessage());
+
             return Response::json([
                 'type' => 'error',
-                'message' => 'Ocurrió un error al guardar la tasa: ' . $e->getMessage()
+                'message' => 'Ocurrió un error al guardar la tasa: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -227,7 +228,7 @@ class HomeController extends Controller
     {
         try {
             $tasa = app(BcvRateService::class)->syncToday();
-        } catch (ConnectionException | RequestException | \UnexpectedValueException $exception) {
+        } catch (ConnectionException|RequestException|\UnexpectedValueException $exception) {
             report($exception);
 
             return Response::json([
@@ -244,6 +245,7 @@ class HomeController extends Controller
                 'rate2' => 0,
                 'tasa' => (float) $tasa->valor,
                 'origen' => $tasa->usuario === 'DolarApi automático' ? 'DolarApi' : 'registrada',
+                'fecha_actualizacion' => $tasa->fecha_actualizacion,
             ],
         ], 200);
     }

@@ -11,5 +11,5 @@ class Tasa extends Model
 
     protected $connection = 'company';
 
-    protected $fillable = ['valor', 'fecha', 'usuario'];
+    protected $fillable = ['valor', 'fecha', 'usuario', 'fecha_actualizacion'];
 }

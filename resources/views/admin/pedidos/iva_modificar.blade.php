@@ -561,11 +561,11 @@
                                     </td>
                                     <td class="text-right align-middle">
                                         <div class="input-group input-group-sm" style="width: 130px; margin-left: auto;">
-                                            <input type="number" step="0.01" class="form-control price-input update-iva ml-0"
+                                            <input type="number" step="0.0001" class="form-control price-input update-iva ml-0"
                                                 style="width: 70%;"
                                                 data-id="{{ $pedido->id }}" data-field="tasa" data-type="number"
-                                                data-original="{{ number_format($pedido->tasa, 2, '.', '') }}"
-                                                value="{{ number_format($pedido->tasa, 2, '.', '') }}">
+                                                data-original="{{ number_format($pedido->tasa, 4, '.', '') }}"
+                                                value="{{ number_format($pedido->tasa, 4, '.', '') }}">
                                             <div class="input-group-append">
                                                 <button class="btn btn-outline-primary btn-calcular-tasa" type="button" 
                                                     data-id="{{ $pedido->id }}" title="Recalcular Base e IVA con esta Tasa">
@@ -668,8 +668,9 @@
                 let newValue = String(input.val() ?? '');
 
                 if (type === 'number') {
-                    originalValue = Number(originalValue || 0).toFixed(2);
-                    newValue = Number(newValue || 0).toFixed(2);
+                    const decimals = field === 'tasa' ? 4 : 2;
+                    originalValue = Number(originalValue || 0).toFixed(decimals);
+                    newValue = Number(newValue || 0).toFixed(decimals);
                 } else {
                     originalValue = originalValue.trim().toUpperCase();
                     newValue = newValue.trim().toUpperCase();

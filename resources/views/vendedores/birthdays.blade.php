@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('titulo', config('app.name', 'Laravel') . ' - Cumpleñeros del Mes')
-@section('titulo_header', 'Cumpleñeros del Mes')
+@section('titulo', config('app.name', 'Laravel') . ' - Cumpleañeros del Mes')
+@section('titulo_header', 'Cumpleañeros del Mes')
 @section('subtitulo_header', $month->copy()->locale('es')->translatedFormat('F Y'))
 
 @section('content')

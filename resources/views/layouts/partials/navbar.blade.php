@@ -27,19 +27,22 @@
         </ul>
 
         <div class="text-center m-auto">
-            <span class="nav-item d-sm-inline-block bcv-rate text-white font-weight-bold mr-2" id="navbar-tasa-bcv">
+            <span class="nav-item d-sm-inline-block text-white font-weight-bold mr-2" id="navbar-tasa-bcv"
+                data-rate-url="{{ url('get-tasa-bcv') }}">
                 @php
                     $todayTasa = \App\Models\Tasa::where('fecha', now()->format('Y-m-d'))->first();
                 @endphp
                 @if($todayTasa)
-                    BCV: {{ number_format($todayTasa->valor, 2, ',', '.') }}
+                    BCV ({{ $todayTasa->usuario === 'DolarApi automático' ? 'DolarApi' : 'registrada' }}): {{ number_format($todayTasa->valor, 4, ',', '.') }}
+                @else
+                    BCV: consultando...
                 @endif
             </span>
-            @auth
+            @if (auth()->check() && auth()->user()->canManageBcvRate())
                 <button onclick="promptUpdateTasa()" class="btn btn-xs btn-outline-light" title="Actualizar Tasa">
                     <i class="fas fa-edit"></i>
                 </button>
-            @endauth
+            @endif
         </div>
     </span>
 

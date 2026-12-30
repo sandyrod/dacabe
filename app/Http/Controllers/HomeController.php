@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Models\{Rate, Module, Company, Tasa};
+use App\Services\BcvRateService;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Response;
@@ -109,32 +112,7 @@ class HomeController extends Controller
 
     public function getBcvRate()
     {
-        /*
-        $response = file_get_contents('https://bcv-api.deno.dev/v1/exchange');
-        if ($response) {
-            $data = json_decode($response);
-            $value = 0;
-            $modified = '';
-            if (sizeof($data)) {
-                foreach($data as $item) {
-                    if ($item->currency == 'Dolar') {
-                        $value = number_format((float)$item->exchange, 2, '.', '');
-                        $modified = $item->date;
-                    }
-                }                
-            }
-            
-            if ($value > 0) {
-                (new Rate)->createOrUpdateRate($value);
-            }
-            return Response::json([
-                'type' => 'success',
-                'data' => ['last_modified' => $modified, 'rate' => $value]
-            ], 200);
-        }
-        
-        */
-        return $this->getLastRate();
+        return $this->todayBcvRateResponse();
     }
 
     public function getLastRate()
@@ -165,24 +143,7 @@ class HomeController extends Controller
 
     public function getBcvRateNew()
     {
-        $data = null;
-        return Response::json([
-            'type' => 'success',
-            'data' => $data
-        ], 200);
-        $response = file_get_contents('https://pydolarve.org/api/v1/dollar?page=bcv');
-        if ($response) {
-            $data = json_decode($response);
-            //(new Rate)->createOrUpdateRate(@$data->monitors->usd->price, 0);
-        }
-        $rate = (new Rate)->gatLastRate();
-        $data = ($rate) ? ['rate' => @$data->monitors->usd->price] : ['rate' => 0];
-
-
-        return Response::json([
-            'type' => 'success',
-            'data' => $data
-        ], 200);
+        return $this->todayBcvRateResponse();
     }
 
     public function getLastDiscount()
@@ -202,12 +163,14 @@ class HomeController extends Controller
 
     public function storeRate(Request $request)
     {
+        abort_unless($request->user() && $request->user()->canManageBcvRate(), 403);
+
         try {
             $request->merge([
                 'rate' => str_replace(',', '.', (string) $request->input('rate')),
             ]);
             $validated = $request->validate([
-                'rate' => 'required|numeric|between:50,5000',
+                'rate' => 'required|numeric|between:50,5000|decimal:0,4',
             ]);
             $valor = $validated['rate'];
 
@@ -258,5 +221,30 @@ class HomeController extends Controller
                 'message' => 'Ocurrió un error al guardar la tasa: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    private function todayBcvRateResponse()
+    {
+        try {
+            $tasa = app(BcvRateService::class)->syncToday();
+        } catch (ConnectionException | RequestException | \UnexpectedValueException $exception) {
+            report($exception);
+
+            return Response::json([
+                'type' => 'error',
+                'message' => 'No se pudo consultar la tasa BCV. Intenta nuevamente más tarde.',
+            ], 502);
+        }
+
+        return Response::json([
+            'type' => 'success',
+            'data' => [
+                'last_modified' => $tasa->updated_at,
+                'rate' => (float) $tasa->valor,
+                'rate2' => 0,
+                'tasa' => (float) $tasa->valor,
+                'origen' => $tasa->usuario === 'DolarApi automático' ? 'DolarApi' : 'registrada',
+            ],
+        ], 200);
     }
 }

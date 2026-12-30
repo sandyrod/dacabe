@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Tasa;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Http;
+use UnexpectedValueException;
+
+class BcvRateService
+{
+    private const AUTOMATIC_USER = 'DolarApi automático';
+    private const LEGACY_AUTOMATIC_USER = 'DolarApi automático (2 decimales)';
+
+    public function syncToday(): Tasa
+    {
+        $today = now()->toDateString();
+        $todayRate = Tasa::where('fecha', $today)->first();
+
+        if ($todayRate && $todayRate->usuario !== self::LEGACY_AUTOMATIC_USER) {
+            return $todayRate;
+        }
+
+        $value = $this->fetchOfficialRate();
+
+        if ($todayRate) {
+            Tasa::whereKey($todayRate->id)
+                ->where('usuario', self::LEGACY_AUTOMATIC_USER)
+                ->update(['valor' => $value, 'usuario' => self::AUTOMATIC_USER]);
+
+            return Tasa::where('fecha', $today)->firstOrFail();
+        }
+
+        try {
+            return Tasa::create([
+                'fecha' => $today,
+                'valor' => $value,
+                'usuario' => self::AUTOMATIC_USER,
+            ]);
+        } catch (QueryException $exception) {
+            $todayRate = Tasa::where('fecha', $today)->first();
+            if ($todayRate) {
+                return $todayRate;
+            }
+
+            throw $exception;
+        }
+    }
+
+    public function fetchOfficialRate(): float
+    {
+        $response = Http::acceptJson()
+            ->connectTimeout(5)
+            ->timeout(10)
+            ->get('https://ve.dolarapi.com/v1/dolares/oficial')
+            ->throw();
+
+        $value = data_get($response->json(), 'promedio');
+        if (! is_numeric($value) || ! is_finite((float) $value)
+            || (float) $value < 0.00005 || round((float) $value, 4) > 99999999999.9999) {
+            throw new UnexpectedValueException('La respuesta de DolarApi no contiene una tasa válida.');
+        }
+
+        return round((float) $value, 4);
+    }
+}

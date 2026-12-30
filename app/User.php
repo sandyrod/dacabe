@@ -198,6 +198,11 @@ class User extends Authenticatable
             || ($this->email === 'dacabe@gmail.com' && $this->realHasRole('admin_pedidos'));
     }
 
+    public function canManageBcvRate()
+    {
+        return $this->hasRole(['admin', 'admin_pedidos']);
+    }
+
     public function canManageInventoryAdjustments()
     {
         return $this->isAdministrator()

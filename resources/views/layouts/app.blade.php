@@ -147,7 +147,8 @@
     <!-- Toastr -->
     <script src="{{ asset('theme/plugins/toastr/toastr.min.js') }}"></script>
 
-    <script src="{{ asset('js/functions.js') }}"></script>
+    <script src="{{ asset('js/functions.js') }}?v={{ filemtime(public_path('js/functions.js')) }}"></script>
+    <script src="{{ asset('js/navbar-bcv-rate.js') }}?v={{ filemtime(public_path('js/navbar-bcv-rate.js')) }}"></script>
     <script src="{{ asset('js/admin-global-search.js') }}"></script>
 
     <script type="text/javascript">
@@ -159,90 +160,6 @@
     <!-- SweetAlert2 -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-    @if(session('prompt_bcv_rate'))
-    <script>
-        $(document).ready(function() {
-            Swal.fire({
-                title: '<strong>Tasa BCV del Día</strong>',
-                icon: 'info',
-                html: 'Por favor, establezca el valor de la tasa oficial para el día de hoy.',
-                input: 'number',
-                inputAttributes: {
-                    min: 50,
-                    max: 5000,
-                    step: 0.01,
-                    required: true
-                },
-                inputLabel: 'Monto en Bs.',
-                inputPlaceholder: 'Ingresa la tasa (ej: 431.50)',
-                showCancelButton: false,
-                confirmButtonText: '<i class="fas fa-save"></i> Guardar Tasa',
-                confirmButtonColor: '#3085d6',
-                allowOutsideClick: false,
-                allowEscapeKey: false,
-                footer: '<small>La tasa debe estar entre 50.00 y 5000.00</small>',
-                preConfirm: (value) => {
-                    if (!value || value < 50 || value > 5000) {
-                        Swal.showValidationMessage('El valor debe estar entre 50.00 y 5000.00');
-                        return false;
-                    }
-                    return value;
-                }
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    Swal.fire({
-                        title: 'Procesando...',
-                        didOpen: () => {
-                            Swal.showLoading()
-                        },
-                        allowOutsideClick: false
-                    });
-
-                    $.ajax({
-                        url: '{{ route("tasa-bcv.store") }}',
-                        method: 'POST',
-                        headers: {
-                            'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                        },
-                        data: {
-                            rate: result.value.toString().replace(',', '.')
-                        },
-                        success: function(response) {
-                            console.log('Tasa guardada:', response);
-                            Swal.fire({
-                                title: '¡Genial!',
-                                text: response.message,
-                                icon: 'success'
-                            });
-                        },
-                        error: function(xhr) {
-                            console.error('Error al guardar tasa:', xhr);
-                            let msg = 'No se pudo guardar la tasa.';
-                            if (xhr.status === 422) {
-                                msg = 'Error de validación: El valor debe estar entre 50 y 5000.';
-                                if (xhr.responseJSON && xhr.responseJSON.errors) {
-                                    msg += '\nDetalles: ' + JSON.stringify(xhr.responseJSON.errors);
-                                }
-                            } else if (xhr.status === 419) {
-                                msg = 'La sesión ha expirado (CSRF). Por favor, recarga la página.';
-                            } else if (xhr.status === 500) {
-                                msg = 'Error interno del servidor (500). Consulte los logs de Laravel.';
-                            } else {
-                                msg = 'Error ' + xhr.status + ': ' + (xhr.responseJSON ? xhr.responseJSON.message : xhr.statusText);
-                            }
-                            
-                            // Alert de depuración para el usuario si es necesario
-                            // alert(msg); 
-                            
-                            Swal.fire('Error', msg, 'error');
-                        }
-                    });
-                }
-            });
-        });
-    </script>
-    @endif
-
     <script>
         function promptUpdateTasa() {
             Swal.fire({
@@ -253,11 +170,11 @@
                 inputAttributes: {
                     min: 50,
                     max: 5000,
-                    step: 0.01,
+                    step: 0.0001,
                     required: true
                 },
                 inputLabel: 'Monto en Bs.',
-                inputPlaceholder: 'Ingresa la tasa (ej: 431.50)',
+                inputPlaceholder: 'Ingresa la tasa (ej: 431.5000)',
                 showCancelButton: true,
                 confirmButtonText: '<i class="fas fa-save"></i> Guardar',
                 cancelButtonText: 'Cancelar',
@@ -294,7 +211,7 @@
                         error: function(xhr) {
                             let msg = 'No se pudo actualizar la tasa.';
                             if (xhr.status === 422) {
-                                msg = 'Valor inválido. Debe estar entre 50 y 5000.';
+                                msg = 'Valor inválido. Debe estar entre 50 y 5000 y tener hasta 4 decimales.';
                             }
                             Swal.fire('Error', msg, 'error');
                         }

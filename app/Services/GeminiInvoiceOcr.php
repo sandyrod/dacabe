@@ -40,7 +40,7 @@ class GeminiInvoiceOcr
         }
 
         $response = Http::connectTimeout(10)
-            ->timeout(60)
+            ->timeout(180)
             ->retry(2, 750, function ($exception) {
                 return $exception instanceof RequestException
                     && $exception->response->status() === 503;

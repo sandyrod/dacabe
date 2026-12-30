@@ -472,7 +472,6 @@ jQuery(function ($) {
     },
   );
 
-  const URL = '/get-tasa-bcv';
   const URLBCV = '/tasa-bcv/saved';
   const TOKEN = window.CSRF_TOKEN || "";
   const URL_PAGOS = "/pagos/pendientes";
@@ -503,39 +502,6 @@ jQuery(function ($) {
       complete: function (response) {},
     });
   };
-
-  $.ajax({
-    url: URL,
-    type: "get",
-    data: { _token: TOKEN },
-    dataType: "json",
-    success: function (response) {
-      //if (response.data && (response.data.user.email == 'dacabe@gmail.com')){
-      if (response.data) {
-        let rate = "";
-        let dollarLocale = Intl.NumberFormat("es-VE");
-        if (response.data?.user?.email == "dacabe@gmail.com") {
-          rate =
-            '<div class="btn btn btn-info bcv-rate"> <b>  ' +
-            dollarLocale.format(response.data.rate) +
-            " | " +
-            dollarLocale.format(response.data.rate2) +
-            "</b></div>";
-        } else {
-          rate =
-            '<div class="btn btn btn-info bcv-rate"> <b>  ' +
-            dollarLocale.format(response.data.rate) +
-            "</b></div>";
-        }
-        console.log("inside");
-        $(".bcv-rate").html(rate);
-      }
-    },
-    error: function (xhr, status) {
-      cargarPagosPendientes();
-    },
-    complete: function (response) {},
-  });
 
   // Cargar pagos pendientes al mostrar la pestaña "Pagos Recibidos"
   $(document).on(

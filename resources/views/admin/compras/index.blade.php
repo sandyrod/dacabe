@@ -88,7 +88,7 @@
                                         <h4 class="supplier-selection-title">1. Selecciona el proveedor</h4>
                                         <span class="badge badge-primary badge-pill ml-2">Requerido</span>
                                     </div>
-                                    <p id="supplier-selection-help" class="supplier-selection-help">Selecciona el proveedor de esta compra.</p>
+                                    <p id="supplier-selection-help" class="supplier-selection-help">La factura se analizará con el proveedor seleccionado y sus asociaciones de productos.</p>
                                 </div>
                             </div>
                             <div class="form-group mb-0">
@@ -113,7 +113,7 @@
                                 @error('proveedor_id')<small class="text-danger">{{ $message }}</small>@enderror
                             </div>
                         </div>
-                        <div class="card-body border-bottom bg-light d-none">
+                        <div class="card-body border-bottom bg-light">
                             <div class="font-weight-bold mb-2"><i class="fas fa-camera text-primary mr-1"></i> Leer factura del proveedor</div>
                             <div class="form-row align-items-end">
                                 <div class="form-group col-md-8 mb-2">
@@ -123,14 +123,26 @@
                                 </div>
                                 <div class="form-group col-md-4 mb-2">
                                     <button type="button" data-ocr-provider="azure" class="analyze-invoice-button btn btn-outline-primary btn-block mb-2 d-none">
-                                        <i class="fas fa-magic mr-1"></i> Analizar con Azure
+                                        <i class="fas fa-magic mr-1"></i> Analizar factura
                                     </button>
-                                    <button type="button" data-ocr-provider="gemini" class="analyze-invoice-button btn btn-outline-info btn-block">
-                                        <i class="fas fa-magic mr-1"></i> Analizar con IA
-                                    </button>
-                                    <small class="form-text text-muted">Al usar IA, la imagen se envía al servidor para su análisis; revisa sus condiciones de privacidad antes de procesar facturas sensibles.</small>
+                                    @if ($ocrProviders['openrouter'])
+                                        <button type="button" data-ocr-provider="openrouter" class="analyze-invoice-button btn btn-outline-primary btn-block mb-2">
+                                            <i class="fas fa-magic mr-1"></i> Analizar factura{{ $ocrProviders['gemini'] ? ' · Opción 1' : '' }}
+                                        </button>
+                                    @endif
+                                    @if ($ocrProviders['gemini'])
+                                        <button type="button" data-ocr-provider="gemini" class="analyze-invoice-button btn btn-outline-info btn-block">
+                                            <i class="fas fa-magic mr-1"></i> Analizar factura{{ $ocrProviders['openrouter'] ? ' · Opción 2' : '' }}
+                                        </button>
+                                    @endif
+                                    @if (! $ocrProviders['openrouter'] && ! $ocrProviders['gemini'])
+                                        <small class="text-muted">La lectura automática está deshabilitada.</small>
+                                    @endif
                                 </div>
                             </div>
+                            @if ($ocrProviders['openrouter'] || $ocrProviders['gemini'])
+                                <small class="form-text text-muted">La factura se envía a servicios externos de análisis. Pueden aplicar costos y condiciones de privacidad; consúltalos antes de continuar.</small>
+                            @endif
                             <div id="invoice-analysis-status" class="invoice-analysis-status d-none" role="status" aria-live="polite" aria-atomic="true">
                                 <i class="invoice-analysis-status-icon fas fa-info-circle" aria-hidden="true"></i>
                                 <span id="invoice-analysis-status-message"></span>
@@ -405,6 +417,7 @@
             let suppliers = @json($proveedores);
             let supplierRequestPending = false;
             let analyzedSupplierId = null;
+            let pendingInvoiceProduct = null;
             let previewUrl = null;
             let geminiCooldownTimer = null;
             let items = (@json(old('items', $formItems ?? [])) || []).map(function (item) {
@@ -773,7 +786,8 @@
                     return;
                 }
 
-                button.disabled = true;
+                const actionButtons = button.closest('td').querySelectorAll('button');
+                actionButtons.forEach(function (item) { item.disabled = true; });
                 try {
                     let product = {
                         codigo: selection.codigo || selection.id,
@@ -806,7 +820,7 @@
                     setAnalysisStatus('Producto agregado a la compra' + (invoiceItem.codigo_proveedor ? ' y asociación guardada para este proveedor.' : '.'), 'success');
                 } catch (error) {
                     window.alert(error.message || 'No se pudo asociar el producto.');
-                    button.disabled = false;
+                    actionButtons.forEach(function (item) { item.disabled = false; });
                 }
             }
 
@@ -830,6 +844,27 @@
                     associateInvoiceItem(button, invoiceItem, select);
                 });
                 actionCell.appendChild(button);
+                const createButton = document.createElement('button');
+                createButton.type = 'button';
+                createButton.className = 'btn btn-sm btn-outline-success mt-1';
+                createButton.textContent = 'Crear producto';
+                createButton.addEventListener('click', function () {
+                    if (!analyzedSupplierId || String(analyzedSupplierId) !== String(document.getElementById('proveedor_id').value)) {
+                        window.alert('Selecciona el proveedor y vuelve a analizar la factura.');
+                        return;
+                    }
+
+                    resetNewProductForm();
+                    pendingInvoiceProduct = {item: invoiceItem, row: row, supplierId: analyzedSupplierId};
+                    const code = document.getElementById('new-CODIGO');
+                    const description = document.getElementById('new-DESCR');
+                    code.value = invoiceItem.codigo_proveedor == null ? '' : String(invoiceItem.codigo_proveedor);
+                    description.value = invoiceItem.descripcion == null ? '' : String(invoiceItem.descripcion);
+                    validateNewProductLength(code);
+                    validateNewProductLength(description);
+                    $('#product-modal').modal('show');
+                });
+                actionCell.appendChild(createButton);
                 row.append(codeCell, descriptionCell, productCell, actionCell);
                 document.getElementById('ocr-items-body').appendChild(row);
                 $(select).select2({
@@ -879,12 +914,11 @@
 
                     const buttons = document.querySelectorAll('.analyze-invoice-button');
                     buttons.forEach(function (item) { item.disabled = true; });
-                    const providerName = provider === 'gemini' ? 'Gemini' : 'Azure';
                     const buttonContent = button.innerHTML;
                     let retryAfterSeconds = null;
-                    button.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" aria-hidden="true"></span>Procesando con ' + providerName + '…';
+                    button.innerHTML = '<span class="spinner-border spinner-border-sm mr-2" aria-hidden="true"></span>Procesando factura…';
                     button.setAttribute('aria-busy', 'true');
-                    setAnalysisStatus('Estamos leyendo la factura con IA. Esto puede tardar unos segundos…', 'loading');
+                    setAnalysisStatus('Estamos leyendo la factura automáticamente. Esto puede tardar varios minutos…', 'loading');
                     try {
                         const formData = new FormData();
                         formData.append('proveedor_id', supplierId);
@@ -895,7 +929,15 @@
                             headers: {'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken},
                             body: formData
                         });
-                        const result = await response.json();
+                        let result;
+                        try {
+                            result = await response.json();
+                        } catch (error) {
+                            if (!(error instanceof SyntaxError)) throw error;
+                            throw new Error(response.ok
+                                ? 'El servidor devolvió una respuesta de análisis no válida.'
+                                : 'No se pudo analizar la factura (HTTP ' + response.status + '). Intenta nuevamente.');
+                        }
                         if (response.status === 429 && provider === 'gemini') {
                             const retryAfter = Number(result.retry_after_seconds || response.headers.get('Retry-After'));
                             if (Number.isFinite(retryAfter) && retryAfter > 0) {
@@ -903,7 +945,7 @@
                             }
                         }
                         if (!response.ok) {
-                            throw new Error(result.message || Object.values(result.errors || {}).flat().join(' ') || 'No se pudo analizar la factura.');
+                            throw new Error(Object.values(result.errors || {}).flat().join(' ') || result.message || 'No se pudo analizar la factura.');
                         }
                         if (
                             String(document.getElementById('proveedor_id').value) !== String(supplierId)
@@ -930,7 +972,7 @@
                             !document.querySelector('#ocr-items-body tr')
                         );
                         const supplierNote = result.proveedor_nombre ? ' Proveedor detectado en el documento: ' + result.proveedor_nombre + '.' : '';
-                        const fallbackNote = result.ocr_fallback_used ? ' Se utilizó el modelo alternativo de Gemini.' : '';
+                        const fallbackNote = result.ocr_fallback_used ? ' Se utilizó un modelo alternativo.' : '';
                         setAnalysisStatus('Lectura lista. Revisa y completa los datos antes de registrar la compra.' + supplierNote + fallbackNote, 'success');
                     } catch (error) {
                         setAnalysisStatus(error.message || 'No se pudo analizar la factura. Completa los datos manualmente.', 'error');
@@ -1013,8 +1055,36 @@
                 if (!this.checked) commission.value = '0';
             });
 
+            function validateNewProductLength(input) {
+                input.setCustomValidity(Array.from(input.value).length > input.maxLength
+                    ? 'El valor no puede superar ' + input.maxLength + ' caracteres. Edítalo antes de continuar.'
+                    : '');
+            }
+
+            ['new-CODIGO', 'new-DESCR'].forEach(function (id) {
+                document.getElementById(id).addEventListener('input', function () {
+                    validateNewProductLength(this);
+                });
+            });
+
+            function resetNewProductForm() {
+                document.getElementById('new-product-form').reset();
+                ['new-CODIGO', 'new-DESCR'].forEach(function (id) {
+                    document.getElementById(id).setCustomValidity('');
+                });
+                taxRate.readOnly = false;
+                taxRate.min = '0.0001';
+                document.getElementById('new-comision').readOnly = true;
+            }
+
             document.getElementById('new-product-form').addEventListener('submit', function (event) {
                 event.preventDefault();
+                if (pendingInvoiceProduct && (!pendingInvoiceProduct.row.isConnected
+                    || String(pendingInvoiceProduct.supplierId) !== String(analyzedSupplierId)
+                    || String(pendingInvoiceProduct.supplierId) !== String(document.getElementById('proveedor_id').value))) {
+                    window.alert('La factura o el proveedor cambiaron. Vuelve a analizar la factura.');
+                    return;
+                }
                 const product = {};
                 ['CODIGO', 'DESCR', 'ALTERNO', 'DUNIMEDD', 'CGRUPO', 'IMPUEST', 'BASE1', 'BASE2', 'SMIN'].forEach(function (field) {
                     product[field] = document.getElementById('new-' + field).value.trim();
@@ -1029,21 +1099,37 @@
                     photoInput.parentNode.replaceChild(replacement, photoInput);
                     selectedPhoto.removeAttribute('id');
                 }
+                const invoiceItem = pendingInvoiceProduct ? pendingInvoiceProduct.item : null;
                 items.push({
                     nuevo: true,
                     producto: product,
                     photoInput: selectedPhoto,
                     iva_porcentaje: product.IMPUEST,
-                    cantidad: 1,
+                    cantidad: invoiceItem ? (invoiceItem.cantidad == null ? '' : invoiceItem.cantidad) : 1,
                     unidades_caja: '',
-                    costo_unitario: ''
+                    costo_unitario: invoiceItem && invoiceItem.costo_unitario != null ? invoiceItem.costo_unitario : '',
+                    codigoProveedor: invoiceItem ? (invoiceItem.codigo_proveedor || '') : '',
+                    descripcionFactura: invoiceItem ? (invoiceItem.descripcion || '') : '',
+                    invoiceImport: Boolean(invoiceItem)
                 });
                 renderItems();
-                this.reset();
-                taxRate.readOnly = false;
-                taxRate.min = '0.0001';
-                document.getElementById('new-comision').readOnly = true;
+                if (pendingInvoiceProduct) {
+                    pendingInvoiceProduct.row.remove();
+                    if (!document.querySelector('#ocr-items-body tr')) {
+                        document.getElementById('ocr-unmatched-container').classList.add('d-none');
+                    }
+                    pendingInvoiceProduct = null;
+                    setAnalysisStatus('Producto añadido a la compra. Se creará en el inventario al registrarla.', 'success');
+                }
+                resetNewProductForm();
                 $('#product-modal').modal('hide');
+            });
+
+            $('#product-modal').on('hidden.bs.modal', function () {
+                if (pendingInvoiceProduct) {
+                    pendingInvoiceProduct = null;
+                    resetNewProductForm();
+                }
             });
 
             document.getElementById('supplier-form').addEventListener('submit', function (event) {

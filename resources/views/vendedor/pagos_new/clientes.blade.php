@@ -451,7 +451,7 @@
                                 <div class="input-group shadow-sm">
                                     <span class="input-group-text bg-white border-0 fw-bold">Bs.</span>
                                     <input type="number" class="form-control border-0 fw-bold" id="tasa-cambio"
-                                        name="tasa_cambio" step="0.01" min="0.01"
+                                        name="tasa_cambio" step="0.0001" min="0.0001"
                                         value="{{ old('tasa_cambio', $tasaSugerida) }}" placeholder="0.00">
                                 </div>
                             </div>

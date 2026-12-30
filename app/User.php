@@ -203,6 +203,11 @@ class User extends Authenticatable
         return $this->hasRole(['admin', 'admin_pedidos']);
     }
 
+    public function canManageOcrSettings()
+    {
+        return $this->hasRole('admin_pedidos');
+    }
+
     public function canManageInventoryAdjustments()
     {
         return $this->isAdministrator()

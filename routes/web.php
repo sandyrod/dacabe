@@ -204,6 +204,13 @@ Route::group(['middleware' => 'auth'], function () {
     Route::get('pedidos/{id}/ver-factura', 'PagosController@verFacturaPedido')->name('pedidos.ver.factura');
 });
 
+Route::group(['prefix' => 'admin/configuracion/ocr', 'middleware' => ['auth']], function () {
+    Route::get('/', 'Admin\OcrSettingsController@index')->name('admin.ocr.settings');
+    Route::get('/modelos', 'Admin\OcrSettingsController@models')->middleware('throttle:30,1')->name('admin.ocr.models');
+    Route::post('/', 'Admin\OcrSettingsController@update')->middleware('throttle:30,1')->name('admin.ocr.update');
+    Route::post('/proveedores', 'Admin\OcrSettingsController@updateProviders')->middleware('throttle:30,1')->name('admin.ocr.providers.update');
+});
+
 Route::group(['prefix' => 'admin/compras', 'middleware' => ['auth']], function () {
     Route::get('/', 'Admin\CompraController@index')->name('admin.compras.index');
     Route::get('/crear', 'Admin\CompraController@create')->name('admin.compras.create');

@@ -1963,6 +1963,12 @@
                                             class="list-group-item list-group-item-action">
                                             <i class="fas fa-percentage"></i> Descuento Global
                                         </a>
+                                        @if (Auth::user()->canManageOcrSettings())
+                                            <a href="{{ route('admin.ocr.settings') }}"
+                                                class="list-group-item list-group-item-action">
+                                                <i class="fas fa-camera"></i> Configuración del OCR
+                                            </a>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

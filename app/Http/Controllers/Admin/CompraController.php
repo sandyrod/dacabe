@@ -8,7 +8,10 @@ use App\Models\InvenInformacion;
 use App\Models\OrderInven;
 use App\Services\AzureInvoiceOcr;
 use App\Services\GeminiInvoiceOcr;
+use App\Services\OpenRouterInvoiceOcr;
+use App\Services\OcrSettings;
 use App\Support\PurchaseTotals;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -125,9 +128,14 @@ class CompraController extends Controller
     {
         $data = $request->validate([
             'proveedor_id' => 'required|integer',
-            'ocr_provider' => 'required|in:azure,gemini',
+            'ocr_provider' => 'required|in:azure,gemini,openrouter',
             'factura_imagen' => 'required|image|mimes:jpg,jpeg,png,webp|max:10240',
         ]);
+
+        if (in_array($data['ocr_provider'], ['openrouter', 'gemini'], true)
+            && ! app(OcrSettings::class)->providers()[$data['ocr_provider']]) {
+            return response()->json(['message' => 'Este proveedor de OCR está deshabilitado en la configuración.'], 403);
+        }
 
         $db = DB::connection('company');
         $supplier = $db->table('compra_proveedores')
@@ -141,16 +149,20 @@ class CompraController extends Controller
         }
 
         try {
-            $ocr = $data['ocr_provider'] === 'gemini' ? $geminiOcr : $azureOcr;
-            $extracted = $ocr->analyze($request->file('factura_imagen'));
+            if ($data['ocr_provider'] === 'openrouter') {
+                $extracted = app(OpenRouterInvoiceOcr::class)->analyze($request->file('factura_imagen'), app(OcrSettings::class)->model());
+            } else {
+                $ocr = $data['ocr_provider'] === 'gemini' ? $geminiOcr : $azureOcr;
+                $extracted = $ocr->analyze($request->file('factura_imagen'));
+            }
         } catch (GeminiRateLimitException $exception) {
             report($exception);
             $retryAfter = $exception->retryAfterSeconds();
-            $message = 'Gemini alcanzó un límite de solicitudes o cuota (HTTP 429).';
+            $message = 'El servicio de lectura alcanzó un límite de solicitudes o cuota (HTTP 429).';
             if ($retryAfter !== null) {
                 $message .= ' Espera aproximadamente '.$retryAfter.' segundos antes de volver a intentarlo.';
             } else {
-                $message .= ' Espera antes de reintentar y revisa las cuotas del modelo en Google AI Studio.';
+                $message .= ' Espera antes de reintentar y solicita revisar las cuotas del modelo.';
             }
 
             $headers = $retryAfter === null ? [] : ['Retry-After' => (string) $retryAfter];
@@ -162,28 +174,49 @@ class CompraController extends Controller
         } catch (ConnectionException $exception) {
             report($exception);
 
+            $previous = $exception->getPrevious();
+            if ($previous instanceof ConnectException
+                && defined('CURLE_OPERATION_TIMEDOUT')
+                && ($previous->getHandlerContext()['errno'] ?? null) === CURLE_OPERATION_TIMEDOUT) {
+                return response()->json([
+                    'message' => 'Se agotó el tiempo de espera al conectar con la IA o analizar la factura. Intenta nuevamente; si continúa, revisa los registros del servidor.',
+                ], 504);
+            }
+
             return response()->json([
-                'message' => 'No se pudo conectar con el servicio de IA o se agotó el tiempo de espera. Verifica la conexión del servidor e intenta nuevamente.',
+                'message' => 'No se pudo conectar con el servicio de Lectura de documento o se agotó el tiempo de espera. Verifica la conexión del servidor e intenta nuevamente.',
             ], 502);
         } catch (RuntimeException $exception) {
             report($exception);
-            $providerName = $data['ocr_provider'] === 'gemini' ? 'Gemini' : 'Azure';
             $status = $exception->getCode() > 0 ? ' (HTTP '.$exception->getCode().')' : '';
-            if ($providerName === 'Gemini' && $exception->getCode() === 503) {
+            $safeMessages = [
+                'Gemini API no está configurado.' => 'El servicio de lectura no está configurado.',
+                'El modelo de Gemini configurado no es válido.' => 'El modelo de lectura configurado no es válido.',
+                'Gemini no completó el análisis de la factura.' => 'El servicio de lectura no completó el análisis de la factura.',
+                'Gemini devolvió una respuesta vacía o no válida.' => 'El servicio de lectura devolvió una respuesta vacía o no válida.',
+                'Gemini devolvió datos que no son JSON válido.' => 'El servicio de lectura devolvió datos que no son JSON válido.',
+                'Gemini devolvió una estructura de factura no válida.' => 'El servicio de lectura devolvió una estructura de factura no válida.',
+                'Gemini devolvió una línea de producto no válida.' => 'El servicio de lectura devolvió una línea de producto no válida.',
+                'Azure AI Document Intelligence no está configurado.' => 'El servicio de lectura no está configurado.',
+                'OpenRouter API no está configurado.' => 'El servicio de lectura no está configurado.',
+                'No se pudo consultar el catálogo de modelos de OpenRouter.' => 'No se pudo consultar el catálogo de modelos de lectura.',
+                'OpenRouter devolvió una respuesta vacía o no válida.' => 'El servicio de lectura devolvió una respuesta vacía o no válida.',
+                'OpenRouter devolvió datos que no son JSON válido.' => 'El servicio de lectura devolvió datos que no son JSON válido.',
+                'OpenRouter devolvió una estructura de factura no válida.' => 'El servicio de lectura devolvió una estructura de factura no válida.',
+                'OpenRouter devolvió una línea de producto no válida.' => 'El servicio de lectura devolvió una línea de producto no válida.',
+            ];
+            if ($data['ocr_provider'] === 'gemini' && $exception->getCode() === 503) {
                 $message = 'IA no está disponible temporalmente (HTTP 503). Intenta nuevamente en unos minutos.';
-            } elseif (in_array($exception->getMessage(), [
-                'Gemini API no está configurado.',
-                'El modelo de Gemini configurado no es válido.',
-                'Gemini no completó el análisis de la factura.',
-                'Gemini devolvió una respuesta vacía o no válida.',
-                'Gemini devolvió datos que no son JSON válido.',
-                'Gemini devolvió una estructura de factura no válida.',
-                'Gemini devolvió una línea de producto no válida.',
-                'Azure AI Document Intelligence no está configurado.',
-            ], true)) {
-                $message = $exception->getMessage();
+            } elseif ($data['ocr_provider'] === 'openrouter' && in_array($exception->getCode(), [401, 403], true)) {
+                $message = 'El servicio de lectura rechazó la autorización. Solicita revisar la clave y los permisos configurados.';
+            } elseif ($data['ocr_provider'] === 'openrouter' && $exception->getCode() === 402) {
+                $message = 'El servicio de lectura requiere créditos suficientes para el modelo seleccionado (HTTP 402).';
+            } elseif ($data['ocr_provider'] === 'openrouter' && $exception->getCode() === 429) {
+                $message = 'El servicio de lectura alcanzó un límite de solicitudes o cuota (HTTP 429). Espera antes de intentar nuevamente.';
+            } elseif (isset($safeMessages[$exception->getMessage()])) {
+                $message = $safeMessages[$exception->getMessage()];
             } else {
-                $message = 'No se pudo analizar la factura con '.$providerName.$status.'. Revisa el registro del servidor o completa los datos manualmente.';
+                $message = 'No se pudo analizar la factura'.$status.'. Revisa el registro del servidor o completa los datos manualmente.';
             }
 
             return response()->json([
@@ -354,6 +387,7 @@ class CompraController extends Controller
             'proveedores' => $db->table('compra_proveedores')->orderBy('nombre')->get(),
             'depositos' => $db->table('DEPOSITO')->orderBy('DDEPOS')->get(['CDEPOS', 'DDEPOS']),
             'grupos' => $db->table('GRUPO')->orderBy('DGRUPO')->get(['CGRUPO', 'DGRUPO']),
+            'ocrProviders' => app(OcrSettings::class)->providers(),
         ];
     }
 

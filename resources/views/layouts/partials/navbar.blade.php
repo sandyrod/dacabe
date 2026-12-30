@@ -33,7 +33,7 @@
                     $todayTasa = \App\Models\Tasa::where('fecha', now()->format('Y-m-d'))->first();
                 @endphp
                 @if($todayTasa)
-                    BCV ({{ $todayTasa->usuario === 'DolarApi automático' ? 'DolarApi' : 'registrada' }}): {{ number_format($todayTasa->valor, 4, ',', '.') }}
+                    BCV: {{ number_format($todayTasa->valor, 4, ',', '.') }}
                 @else
                     BCV: consultando...
                 @endif

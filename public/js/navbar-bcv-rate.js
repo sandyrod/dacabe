@@ -21,8 +21,7 @@
         throw new Error("La respuesta no contiene una tasa válida.");
       }
 
-      const source = response.data.origen === "DolarApi" ? "DolarApi" : "registrada";
-      element.textContent = "BCV (" + source + "): " + new Intl.NumberFormat("es-VE", {
+      element.textContent = "BCV: " + new Intl.NumberFormat("es-VE", {
         minimumFractionDigits: 4,
         maximumFractionDigits: 4,
       }).format(value);

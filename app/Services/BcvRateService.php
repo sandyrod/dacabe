@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Tasa;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Http;
 use UnexpectedValueException;
@@ -10,12 +11,14 @@ use UnexpectedValueException;
 class BcvRateService
 {
     private const AUTOMATIC_USER = 'DolarApi automático';
+
     private const LEGACY_AUTOMATIC_USER = 'DolarApi automático (2 decimales)';
 
     public function syncToday(): Tasa
     {
-        $today = now()->toDateString();
-        $todayRate = Tasa::where('fecha', $today)->first();
+        $today = now()->toImmutable();
+        $rateDate = $this->getNextBusinessDate($today);
+        $todayRate = Tasa::where('fecha', $rateDate)->first();
 
         if ($todayRate && $todayRate->usuario !== self::LEGACY_AUTOMATIC_USER) {
             return $todayRate;
@@ -25,26 +28,38 @@ class BcvRateService
 
         if ($todayRate) {
             Tasa::whereKey($todayRate->id)
-                ->where('usuario', self::LEGACY_AUTOMATIC_USER)
                 ->update(['valor' => $value, 'usuario' => self::AUTOMATIC_USER]);
 
-            return Tasa::where('fecha', $today)->firstOrFail();
+            return Tasa::where('fecha', $rateDate)->firstOrFail();
         }
 
         try {
             return Tasa::create([
-                'fecha' => $today,
+                'fecha' => $rateDate,
                 'valor' => $value,
                 'usuario' => self::AUTOMATIC_USER,
             ]);
         } catch (QueryException $exception) {
-            $todayRate = Tasa::where('fecha', $today)->first();
+            $todayRate = Tasa::where('fecha', $rateDate)->first();
             if ($todayRate) {
                 return $todayRate;
             }
 
             throw $exception;
         }
+    }
+
+    public function getNextBusinessDate(CarbonImmutable|string $date): string
+    {
+        $date = $date instanceof CarbonImmutable
+            ? $date
+            : CarbonImmutable::parse($date);
+
+        while ($date->isWeekend()) {
+            $date = $date->addDay();
+        }
+
+        return $date->toDateString();
     }
 
     public function fetchOfficialRate(): float

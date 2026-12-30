@@ -15,15 +15,15 @@ class PedidoIvaController extends Controller
 
         // Filtering
         if ($request->filled('id')) {
-            $query->where('id', 'like', '%' . $request->id . '%');
+            $query->where('id', 'like', '%'.$request->id.'%');
         }
 
         if ($request->filled('rif')) {
-            $query->where('rif', 'like', '%' . $request->rif . '%');
+            $query->where('rif', 'like', '%'.$request->rif.'%');
         }
 
         if ($request->filled('descripcion')) {
-            $query->where('descripcion', 'like', '%' . $request->descripcion . '%');
+            $query->where('descripcion', 'like', '%'.$request->descripcion.'%');
         }
 
         if ($request->filled('estatus')) {
@@ -37,7 +37,7 @@ class PedidoIvaController extends Controller
         // Sorting
         $sort = $request->get('sort', 'id');
         $direction = $request->get('direction', 'desc');
-        
+
         $allowedSorts = ['id', 'rif', 'descripcion', 'estatus', 'tasa', 'base', 'iva_bs', 'saldo_base', 'saldo_iva_bs', 'created_at'];
         if (in_array($sort, $allowedSorts)) {
             $query->orderBy($sort, $direction);
@@ -67,7 +67,7 @@ class PedidoIvaController extends Controller
             $allowedStatuses = ['PENDIENTE', 'APROBADO', 'EN REVISION', 'PAGADO', 'RECHAZADO', 'ANULADO', 'CANCELADO', 'ENTREGADO'];
             $estatusConSaldoCero = ['PAGADO', 'RECHAZADO', 'ANULADO', 'CANCELADO'];
 
-            if (!is_array($updates) || empty($updates)) {
+            if (! is_array($updates) || empty($updates)) {
                 return response()->json(['success' => false, 'message' => 'No hay cambios para procesar'], 400);
             }
 
@@ -77,10 +77,10 @@ class PedidoIvaController extends Controller
                 $id = isset($update['id']) ? (int) $update['id'] : 0;
                 $field = $update['field'] ?? '';
 
-                if ($id <= 0 || !in_array($field, $editableFields, true)) {
+                if ($id <= 0 || ! in_array($field, $editableFields, true)) {
                     continue;
                 }
-                
+
                 $pedido = Pedido::find($id);
 
                 if ($pedido) {
@@ -91,15 +91,19 @@ class PedidoIvaController extends Controller
                             $value = 0;
                         }
 
+                        if ($field === 'tasa') {
+                            $value = round($value, 4);
+                        }
+
                         $pedido->update([
-                            $field => $value
+                            $field => $value,
                         ]);
                     }
 
                     if (in_array($field, $statusFields, true)) {
                         $value = strtoupper(trim((string) ($update['value'] ?? '')));
 
-                        if (!in_array($value, $allowedStatuses, true)) {
+                        if (! in_array($value, $allowedStatuses, true)) {
                             continue;
                         }
 
@@ -117,9 +121,11 @@ class PedidoIvaController extends Controller
             DB::commit();
 
             $uniquePedidosCount = count(array_unique(array_column($updates, 'id')));
-            return response()->json(['success' => true, 'message' => $uniquePedidosCount . ' registro(s) actualizado(s) correctamente']);
+
+            return response()->json(['success' => true, 'message' => $uniquePedidosCount.' registro(s) actualizado(s) correctamente']);
         } catch (\Exception $e) {
             DB::rollBack();
+
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
         }
     }
@@ -127,13 +133,13 @@ class PedidoIvaController extends Controller
     public function calcularIvaBase($id, Request $request)
     {
         try {
-            $tasa = floatval($request->query('tasa', 0));
+            $tasa = round(floatval($request->query('tasa', 0)), 4);
             if ($tasa <= 0) {
                 return response()->json(['success' => false, 'message' => 'Tasa inválida']);
             }
 
             $pedido = Pedido::find($id);
-            if (!$pedido) {
+            if (! $pedido) {
                 return response()->json(['success' => false, 'message' => 'Pedido no encontrado']);
             }
 
@@ -156,7 +162,7 @@ class PedidoIvaController extends Controller
             return response()->json([
                 'success' => true,
                 'base' => round($baseTotal, 2),
-                'iva_bs' => round($ivaTotalBs, 2)
+                'iva_bs' => round($ivaTotalBs, 2),
             ]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => $e->getMessage()], 500);

@@ -303,6 +303,7 @@
                             <th width="110">FECHA / VALID.</th>
                             <th>CLIENTE</th>
                             <th width="200">VENDEDOR / DEPÓSITO</th>
+                            <th width="120" class="text-right">TASA</th>
                             <th width="100">RETENC.</th>
                             <th width="120">DÍAS CRÉDITO</th>
                             <th>OBSERVACIONES</th>
@@ -361,6 +362,9 @@
                                 <small class="badge badge-light border" title="{{ optional($pedido->deposito)->DDEPOS }}">
                                     {{ $pedido->cdepos }} - {{ optional($pedido->deposito)->DDEPOS ?? 'N/A' }}
                                 </small>
+                            </td>
+                            <td class="align-middle text-right font-weight-bold">
+                                {{ number_format((float) $pedido->tasa, 4, '.', '') }}
                             </td>
                             <td class="align-middle text-center">
                                 <span class="badge badge-{{ $pedido->porc_retencion > 0 ? 'warning' : 'light border' }}">

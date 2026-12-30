@@ -24,11 +24,17 @@ class BcvRateService
             return $todayRate;
         }
 
-        $value = $this->fetchOfficialRate();
+        $officialRate = $this->fetchOfficialRateDetails();
+        $value = $officialRate['value'];
+        $updateData = [
+            'valor' => $value,
+            'usuario' => self::AUTOMATIC_USER,
+            'fecha_actualizacion' => $officialRate['fecha_actualizacion'],
+        ];
 
         if ($todayRate) {
             Tasa::whereKey($todayRate->id)
-                ->update(['valor' => $value, 'usuario' => self::AUTOMATIC_USER]);
+                ->update($updateData);
 
             return Tasa::where('fecha', $rateDate)->firstOrFail();
         }
@@ -38,6 +44,7 @@ class BcvRateService
                 'fecha' => $rateDate,
                 'valor' => $value,
                 'usuario' => self::AUTOMATIC_USER,
+                'fecha_actualizacion' => $officialRate['fecha_actualizacion'],
             ]);
         } catch (QueryException $exception) {
             $todayRate = Tasa::where('fecha', $rateDate)->first();
@@ -64,6 +71,11 @@ class BcvRateService
 
     public function fetchOfficialRate(): float
     {
+        return $this->fetchOfficialRateDetails()['value'];
+    }
+
+    public function fetchOfficialRateDetails(): array
+    {
         $response = Http::acceptJson()
             ->connectTimeout(5)
             ->timeout(10)
@@ -76,6 +88,13 @@ class BcvRateService
             throw new UnexpectedValueException('La respuesta de DolarApi no contiene una tasa válida.');
         }
 
-        return round((float) $value, 4);
+        $fechaActualizacion = data_get($response->json(), 'fechaActualizacion');
+
+        return [
+            'value' => round((float) $value, 4),
+            'fecha_actualizacion' => is_string($fechaActualizacion) && $fechaActualizacion !== ''
+                ? $fechaActualizacion
+                : null,
+        ];
     }
 }

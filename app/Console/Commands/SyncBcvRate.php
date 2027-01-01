@@ -14,7 +14,8 @@ class SyncBcvRate extends Command
     public function handle(BcvRateService $bcvRateService): int
     {
         $rate = $bcvRateService->syncToday();
-        $this->info('Tasa BCV del día: '.number_format((float) $rate->valor, 4, ',', '.'));
+        $label = $rate->usuario === BcvRateService::PROVISIONAL_USER ? 'Tasa BCV provisional: ' : 'Tasa BCV del día: ';
+        $this->info($label.number_format((float) $rate->valor, 4, ',', '.'));
 
         return self::SUCCESS;
     }

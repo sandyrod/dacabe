@@ -21,11 +21,12 @@
         throw new Error("La respuesta no contiene una tasa válida.");
       }
 
-      const valueText = "BCV: " + new Intl.NumberFormat("es-VE", {
+      const valueText = (response.data.provisional ? "BCV provisional: " : "BCV: ") + new Intl.NumberFormat("es-VE", {
         minimumFractionDigits: 4,
         maximumFractionDigits: 4,
       }).format(value);
       element.textContent = valueText;
+      element.title = response.data.provisional ? "Tasa anterior provisional; la tasa requerida aún no está disponible." : "";
 
       const fechaActualizacion = response.data.fecha_actualizacion;
       if (typeof fechaActualizacion === "string" && fechaActualizacion.length >= 10) {

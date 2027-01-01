@@ -178,6 +178,7 @@ class HomeController extends Controller
                 [
                     'valor' => $valor,
                     'usuario' => auth()->user()->name,
+                    'fecha_actualizacion' => null,
                 ]
             );
 
@@ -244,8 +245,9 @@ class HomeController extends Controller
                 'rate' => (float) $tasa->valor,
                 'rate2' => 0,
                 'tasa' => (float) $tasa->valor,
-                'origen' => $tasa->usuario === 'DolarApi automático' ? 'DolarApi' : 'registrada',
+                'origen' => in_array($tasa->usuario, ['DolarApi automático', BcvRateService::PROVISIONAL_USER], true) ? 'DolarApi' : 'registrada',
                 'fecha_actualizacion' => $tasa->fecha_actualizacion,
+                'provisional' => $tasa->usuario === BcvRateService::PROVISIONAL_USER,
             ],
         ], 200);
     }

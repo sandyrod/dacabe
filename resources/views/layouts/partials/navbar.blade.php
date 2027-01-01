@@ -33,7 +33,7 @@
                     $todayTasa = \App\Models\Tasa::where('fecha', now()->format('Y-m-d'))->first();
                 @endphp
                 @if($todayTasa)
-                    <span>BCV: {{ number_format($todayTasa->valor, 4, ',', '.') }}</span>
+                    <span>BCV{{ $todayTasa->usuario === \App\Services\BcvRateService::PROVISIONAL_USER ? ' provisional' : '' }}: {{ number_format($todayTasa->valor, 4, ',', '.') }}</span>
                     @if($todayTasa->fecha_actualizacion)
                         <small class="d-block" style="font-size: 0.65rem; line-height: 1;">
                             Fecha: {{ \Carbon\Carbon::parse($todayTasa->fecha_actualizacion)->format('d/m/Y') }}
